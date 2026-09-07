@@ -297,7 +297,7 @@ void InitLogger()
     {
         std::shared_ptr<LogEngine::Sink> consoleSink(DBG_NEW LogEngine::StdoutSinkST("consolesink"));
         consoleSink->SetPattern("%MSG%");
-        consoleSink->SetLogLevel(LogEngine::llCritical); // show error messages only on console
+        consoleSink->SetLogLevel(LogEngine::llError); // show error messages only on console
 
         std::shared_ptr<LogEngine::Sink> fileSink(DBG_NEW LogEngine::FileSinkST("file_sink", MFT_LOG_FILENAME));
         fileSink->SetLogLevel(LogEngine::llInfo);
