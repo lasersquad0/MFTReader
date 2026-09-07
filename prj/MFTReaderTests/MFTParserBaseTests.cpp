@@ -2,6 +2,7 @@
 #include "gtest/gtest.h"
 #include "Readers.h"
 #include "TestUtils.h"
+#include "strutils/include/Ticks.h"
 
 class MFTParserBaseTests : public ::testing::Test
 {
@@ -374,4 +375,38 @@ TEST_F(MFTParserBaseTests, testITEM_INFOReallocateInArray)
     EXPECT_EQ(0, memcmp(arr[3].Node.Bitmap.GetData(), arr64_3, ARRCNT * sizeof(uint64_t)));
     EXPECT_EQ(0, memcmp(arr[4].Node.Bitmap.GetData(), arr64_4, ARRCNT * sizeof(uint64_t)));
     EXPECT_EQ(0, memcmp(arr[5].Node.Bitmap.GetData(), arr64_5, ARRCNT * sizeof(uint64_t)));
+}
+
+TEST_F(MFTParserBaseTests, testTick_1)
+{
+    std::map<std::string, int> mp;
+    int v = mp["fff"];
+    mp["fff"] = 5;
+
+    EXPECT_FALSE(Ticks::IfExists(_T("tick1")));
+    EXPECT_FALSE(Ticks::IfExists(_T("")));
+    EXPECT_FALSE(Ticks::IfExists(_T("t")));
+
+    Ticks::Start(_T("tick1"));
+    EXPECT_TRUE(Ticks::IfExists(_T("tick1")));
+    EXPECT_FALSE(Ticks::IfExists(_T("tick2")));
+    EXPECT_FALSE(Ticks::IfExists(_T("")));
+
+    Ticks::Clear();
+    
+    EXPECT_FALSE(Ticks::IfExists(_T("tick1")));
+    EXPECT_FALSE(Ticks::IfExists(_T("tick2")));
+    EXPECT_FALSE(Ticks::IfExists(_T("")));
+
+    Ticks::Finish(_T("missing_tick"));
+    
+    EXPECT_TRUE(Ticks::IfExists(_T("missing_tick")));
+    EXPECT_FALSE(Ticks::IfExists(_T("tick2")));
+    EXPECT_FALSE(Ticks::IfExists(_T("")));
+
+    auto t = Ticks::GetTick(_T("missing_tick")); // missing tick
+    t = Ticks::GetTick(_T("tick1")); // missing tick
+    t = Ticks::GetTick(_T("")); // missing tick
+
+
 }
