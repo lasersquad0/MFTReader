@@ -773,7 +773,11 @@ TErrorCode TMFTStatCollector::ReadMftItems(MFT_REF mftRecRef, IFILE_NAME* fileIt
     assert(itemInfo.Node.DataRuns.Count() == 0);
 
     if (!itemInfo.IsDir())
+    {
+        if(itemInfo.DataStreamNames.Count() == 0)
+            logger.ErrorFmt("ReadMftItemInfo() Incorrect case: File has zero Data Streams. MFT Rec ID: {}", mftRecRef.toHexString());
         assert(itemInfo.DataStreamNames.Count() > 0); // file always has at least one data stream
+    }
 
     itemInfo.FilesCount = itemInfo.Node.FileList.Count();
     FItemsList.AddValue(itemInfo);
@@ -916,7 +920,7 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     FStatistics.SetValue(L"Dir Filenames Count = 2", toStringSepW(value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && (a.AttrCounters[MATI(ATTR_LIST_ATTR)] > 0); });
-    FStatistics.SetValue(L"Dir Has ATTR_LIST attribute", toStringSepW(value));
+    FStatistics.SetValue(L"Dirs have ATTR_LIST attribute", toStringSepW(value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.NonResidentAttrList; });
     FStatistics.SetValue(L"Have non-resident ATTR_LIST", toStringSepW(value));
@@ -933,8 +937,11 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_REPARSE)] > 0; });
     FStatistics.SetValue(L"Reparse Points Count", toStringSepW(value));
     
-    value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] > 1; });
-    FStatistics.SetValue(L"Logged Utility Streams Count > 1", toStringSepW(value));
+    value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] == 1; });
+    FStatistics.SetValue(L"Logged Utility Streams Count = 1", toStringSepW(value));
+
+    value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] == 2; });
+    FStatistics.SetValue(L"Logged Utility Streams Count = 2", toStringSepW(value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] > 2; });
     FStatistics.SetValue(L"Logged Utility Streams Count > 2", toStringSepW(value));
@@ -944,6 +951,9 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_DATA)] == 0; });
     FStatistics.SetValue(L"DOES NOT have Data attribute", toStringSepW(value));
+    
+    value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.DataStreamNames.Count() == 2; });
+    FStatistics.SetValue(L"Data streams Count = 2", toStringSepW(value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.DataStreamNames.Count() > 2; });
     FStatistics.SetValue(L"Data streams Count > 2", toStringSepW(value));
@@ -1069,13 +1079,14 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     FItemsList.ClearMem();
     Ticks::Finish(_T("Freeing Memory"));
 
-    Ticks::PrintTime();
-
     return TErrorCode::Success;
 }
 
 void TMFTStatCollector::ShowVolumeStat()
 {
+    cout_t << std::endl << _T("Statistics timings:") << std::endl << std::endl;
+    Ticks::PrintTime();
+
     if (FStatistics.Count() == 0)
     {
         cout_t << std::endl << _T("No statistics collected. Nothing to show.") << std::endl;
