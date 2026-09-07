@@ -100,7 +100,7 @@ public:
 		assert(level->Level() == 0);
 		assert(level->Count() == 0); // cannot AddRoot several times
 		
-		MFT_REF rootId{0};
+		MFT_REF rootId{};
 		rootId.Id = MFT_ROOT_REC_ID; // root MFT is is always 5.
 		
 		uint32_t idx = level->AddValue(0, rootId, fileData);
