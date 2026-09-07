@@ -1091,7 +1091,7 @@ expected_uint32 TMFTBaseReader::MFTRecIdByPath(const ci_string& path) // ci_stri
     if (arr.size() == 0) 
         return std::unexpected(TErrorCode::InvalidArgument);
 
-    MFT_REF mftRecID{ 0 };
+    MFT_REF mftRecID{};
     mftRecID.sId.low = MFT_ROOT_REC_ID;
     uint8_t* mftRecBuf = (uint8_t*)alloca(getVolData().BytesPerMFTRec);
 
@@ -1211,7 +1211,7 @@ TErrorCode TMFTBaseReader::PrintMFTHeader(MFT_FILE_RECORD* mftRec)
     assert((mftRec->Flags & MFT_FLAG_IN_USE) > 0);
     assert(mftRec->FirstAttrOffset < mftRec->AllocFileRecSize);
 
-    string_t str = std::format(_T("MFT Record ID: {0:#x} (#{0})"), mftRec->IndexMFTRec);
+    string_t str = std::format(_T("MFT Record ID: {0:#x} ({0})"), mftRec->IndexMFTRec);
     size_t spacesL = (MFT_LINE_LEN - str.size()) / 2;
     size_t spacesR = MFT_LINE_LEN - str.size() - spacesL;
     string_t line = _T("+");
