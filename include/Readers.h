@@ -19,7 +19,7 @@ protected:
 	ostream_t& FOut;
 
 public:
-	TMFTBaseReader(IRecordsLoader& loader) : FOut(cout_t), FAttrCurrIndex(0), FLoader(loader) {};
+	TMFTBaseReader(IRecordsLoader& loader) : FAttrCurrIndex(0), FLoader(loader), FOut(cout_t) {};
 
 	ostream_t& Out(){ FOut << string_t(2, ' '); return FOut; }
 
