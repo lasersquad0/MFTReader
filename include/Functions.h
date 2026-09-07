@@ -63,8 +63,8 @@ static const char* CollationRuleNames[]{ "BINARY",  "FILENAME", "UINT", "SID",  
 struct IFILE_NAME
 {
     ci_string ciName;
-    struct ATTR_FILE_NAME Attr { 0 };
-    struct MFT_REF MFTRecID{0}; // MFT Rec ID of this file
+    struct ATTR_FILE_NAME Attr = {};
+    struct MFT_REF MFTRecID{}; // MFT Rec ID of this file
 
     // we need these two operators for THArray<> storage and for std::lower_bound in MFTRecIdByPath method.
     bool operator<(const IFILE_NAME& other) const { return ciName < other.ciName; }
@@ -77,10 +77,14 @@ struct IFILE_NAME
     //bool NtfsInternal() const { return IsMetaFile() || IsDotDir(); }
 };
 
+#if !defined(__BORLANDC__) // C++ Builder has different sizeof for ci_string and IFILE_NAME
 #if _DEBUG
-static_assert(sizeof(IFILE_NAME) == 120); 
+static_assert(sizeof(ci_string) == 40);
+static_assert(sizeof(IFILE_NAME) == 120);
 #else
+static_assert(sizeof(ci_string) == 32);
 static_assert(sizeof(IFILE_NAME) == 112);
+#endif
 #endif
 
 typedef THArray<IFILE_NAME> TFileList;
@@ -119,15 +123,15 @@ struct DIR_NODE
 
 struct ITEM_INFO
 {
-    MFT_REF MFTRecID{ 0 };
-    MFT_REF ParentDir{ 0 };
+    MFT_REF MFTRecID{};
+    MFT_REF ParentDir{};
     std::wstring MainName;
-    uint32_t FileAttrib{ 0 };
-    uint32_t FilesCount{ 0 }; // valid for directoriy records only. number of dirs/files in a directory.
-    uint16_t HardLinksCount{ 0 };
-    uint64_t DataLCNsCount{ 0 }; // how many LCNs the file uses. filled for non-resident DATA attributes only
-    uint16_t AttrsCount{ 0 };
-    uint16_t AttrCounters[ATTR_TYPE_CNT]{ 0 };
+    uint32_t FileAttrib{};
+    uint32_t FilesCount{}; // valid for directoriy records only. number of dirs/files in a directory.
+    uint16_t HardLinksCount{};
+    uint64_t DataLCNsCount{}; // how many LCNs the file uses. filled for non-resident DATA attributes only
+    uint16_t AttrsCount{};
+    uint16_t AttrCounters[ATTR_TYPE_CNT]{};
 
     std::optional<bool> NonResidentAttrList = std::nullopt; // rare case. has an ATTR_LIST attribute that is non-resident
     std::optional<bool> NonResidentBitmap = std::nullopt;   // rare case. has an BITMAP attribute that is non-resident  
@@ -157,10 +161,12 @@ struct ITEM_INFO
 // sort function swaps items and for such big structure as ITEM_INFO this is costly operation
 //static_assert(std::is_nothrow_move_constructible_v<ITEM_INFO>);
 
+#if !defined(__BORLANDC__) // C++ Builder has different sizeof for ITEM_INFO
 #if _DEBUG
 static_assert(sizeof(ITEM_INFO) == 344);
 #else
 static_assert(sizeof(ITEM_INFO) == 336);
+#endif
 #endif
 
 // FixupUSA1 - corrupted data
@@ -212,7 +218,7 @@ struct VOLUME_DATA : public NTFS_VOLUME_DATA_BUFFER
     VOLUME_DATA(const VOLUME_DATA&) = delete;
     VOLUME_DATA& operator=(const VOLUME_DATA&) = delete;
 
-    VOLUME_DATA() : NTFS_VOLUME_DATA_BUFFER{0}, BytesPerMFTRec(this->BytesPerFileRecordSegment), hVolume(INVALID_HANDLE_VALUE)
+    VOLUME_DATA() : NTFS_VOLUME_DATA_BUFFER{}, BytesPerMFTRec(this->BytesPerFileRecordSegment), hVolume(INVALID_HANDLE_VALUE)
     {
     }
 
