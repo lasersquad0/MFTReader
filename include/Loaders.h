@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <stdexcept>
 #include "Functions.h" //for TErrorCode
 //#include "Caches.h"
 //#include "FileCache.h"
@@ -76,7 +77,7 @@ public:
 	expected_uintptr LoadMFTRecordCache(MFT_REF mftRecRef) override
 	{
 		UNREFERENCED_PARAMETER(mftRecRef);
-		throw std::exception("LoadMFTRecordCache methhod is not supported.");
+		throw std::logic_error("LoadMFTRecordCache method is not supported.");
 	}
 };
 
