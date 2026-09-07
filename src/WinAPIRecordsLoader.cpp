@@ -143,7 +143,7 @@ expected_uint32 IRecordsLoader::ReadMetaFilesCount(TMFTBaseReader& parser)
 
     uint8_t* mftRecBuf = (uint8_t*)alloca(DEFAULT_BYTES_PER_MFT_REC);
     MFT_FILE_RECORD* mftRec = (MFT_FILE_RECORD*)mftRecBuf;
-    MFT_REF mftRef{ 0 };
+    MFT_REF mftRef{};
     TErrorCode res;
 
     while (mftRef.sId.low < FRecordsCount)
@@ -267,7 +267,7 @@ TErrorCode TWinAPIRecordsLoader::InternalLoadMFTRecord(MFT_REF mftRecRef, uint8_
     assert(FVolumeData.hVolume != INVALID_HANDLE_VALUE);
     assert(mftRecRef.sId.low < FRecordsCount);
 
-    NTFS_FILE_RECORD_INPUT_BUFFER nfrib{ 0 };
+    NTFS_FILE_RECORD_INPUT_BUFFER nfrib{};
     nfrib.FileReferenceNumber.LowPart = mftRecRef.sId.low;
 
     //ULONG cb = __builtin_offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer[volData.BytesPerMFTRec]);
@@ -338,7 +338,7 @@ TErrorCode TWinAPIRecordsLoader::ReadClusters(uint64_t lcnStart, uint64_t lcnCnt
 {
     assert(IsOpened());
 
-    LARGE_INTEGER offset{ 0 };
+    LARGE_INTEGER offset{};
     DWORD bytesToRead, bytesRead;
 
     offset.QuadPart = lcnStart * FVolumeData.BytesPerCluster;
