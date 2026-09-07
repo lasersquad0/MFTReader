@@ -478,7 +478,7 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
 
     uint8_t* mftRecBuf = (uint8_t*)alloca(getVolData().BytesPerMFTRec);
 
-    MFT_REF MFTRef{0};
+    MFT_REF MFTRef{};
     if (parentItem == nullptr)
         MFTRef.Id = MFT_ROOT_REC_ID;
     else
@@ -700,7 +700,7 @@ void TMFTSearchReader::SaveToFile(string_t fileName)
     cout_t << "Sorting... " << std::endl;
 
     Ticks::Start(_T("Sorting time"));
-    std::sort(std::execution::par, arr.begin(), arr.end());
+    std::sort(/*std::execution::par,*/ arr.begin(), arr.end());
     Ticks::Finish(_T("Sorting time"));
 
     //std::string filename = "ListMFTFile_SearchReader.log";
@@ -784,7 +784,7 @@ void TMFTSearchReaderV2::ReadDirsV2()
     FDirList.Clear();
     FDirList.SetCapacity(1'000'000);
 
-    MFT_REF startId{ 0 };
+    MFT_REF startId{};
     startId.Id = MFT_ROOT_REC_ID;
     auto res = ReadDirectoryV2(startId, 0);
     UNREFERENCED_PARAMETER(res);
