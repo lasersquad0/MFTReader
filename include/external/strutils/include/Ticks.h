@@ -1,9 +1,7 @@
 #pragma once
 
-#include <unordered_map>
-#include <string>
-#include <vector>
 #include <chrono>
+#include <vector>
 #include <iostream>
 #include "string_utils.h"
 
@@ -51,7 +49,7 @@ public:
 		auto iter = std::find(FAKeys.begin(), FAKeys.end(), Key);
 		if (iter == FAKeys.end())
 		{
-			throw std::exception("TTickHash<I,V>:operator[Key] : Key not found !");
+			throw std::logic_error("TTickHash<I,V>:operator[Key] : Key not found !");
 		}
 
 		return FAValues[std::distance(FAKeys.begin(), iter)];
@@ -72,6 +70,7 @@ public:
 	}
 
 	bool IfExists(const I& Key) const { return std::find(FAKeys.begin(), FAKeys.end(), Key) != FAKeys.end(); }
+	void Clear() { FAKeys.clear(); FAValues.clear(); }
 };
 
 class Ticks
@@ -89,19 +88,31 @@ public:
 	{
 		s[tickName] = std::chrono::steady_clock::now();
 	}
-	//TODO think of performance of this function because too many time we make search in map by Key
+	//TODO think of performance of this function because too many times we make search in map by Key
 	static long long Finish(const string_t& tickName)
 	{
-		f[tickName] = std::chrono::steady_clock::now();
-		if (!s.IfExists(tickName)) s[tickName] = f[tickName];
+		if (s.IfExists(tickName)) 
+			f[tickName] = std::chrono::steady_clock::now();
+		else
+			s[tickName] = f[tickName] = std::chrono::steady_clock::now();
 		return GetTick(tickName);
 	}
 	// generates an exception if s.at(tickName) does not exist in s map.
 	static long long GetTick(const string_t& tickName)
 	{
-		timepoint& fin = f[tickName];
+		const timepoint& fin = f[tickName];
 		return std::chrono::duration_cast<std::chrono::milliseconds>(fin - s[tickName]).count();
 	}
+	static bool IfExists(const string_t& tickName)
+	{
+		return s.IfExists(tickName);
+	}
+	static void Clear()
+	{
+		s.Clear();
+		f.Clear();
+	}
+
 	static void PrintCon(long factor)
 	{
 		for (auto item : f)
