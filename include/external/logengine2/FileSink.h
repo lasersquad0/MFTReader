@@ -1,7 +1,7 @@
 /*
  * FileSink.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -28,20 +28,34 @@ protected:
 
 	void sendMsg(const LogEvent& e) override
 	{
-		std::string str = this->FormatString(e); // FormatString adds '\n' to the end of string
-		//FStream->Seek(0, TSeekMode::smFromEnd); // TODO this is done for the case when two filesinks write into the same file. may be not good solution to position for every log line.
-		this->FBytesWritten += static_cast<ullong>(FStream->WriteLn(str));
+		std::string str = this->FormatString(e);
+		//FStream->Seek(0, TSeekMode::smFromEnd); //TODO this is done for the case when two filesinks write into the same file. may be not good solution to position for every log line.
+		this->FBytesWritten += /*static_cast<ullong>(*/ FStream->WriteLn(str);//);
 	}
 
 	// this constructor required by mostly for FileLockSink class to initialise FStream another way as it is done in public FileSink constructor
-	FileSink(const std::string& name) : BaseSink<Mutex>(name) { }
+	//FileSink(const std::string& name) : BaseSink<Mutex>(name) { }
 
 public:
 
 	FileSink(const std::string& name, const std::string& fileName) : BaseSink<Mutex>(name)
 	{
-		FStream = new TFileStream(fileName, TFileMode::fmWrite, TSharingMode::shDenyWrite); // by default only current process can write to log file 
-		FStream->Seek(0, TSeekMode::smFromEnd); // move to the end of file 
+		std::string finalName = StringReplace(fileName, "%PID%", std::to_string(GetPID()));
+		
+		// log file name may contain one formatting argument with chrono formatting like this "applogfile_{:%Y%m%d_%H%M%S}.log"
+		// see chrono format specification for details
+		try
+		{
+			auto now = std::chrono::system_clock::now();
+			finalName = std::vformat(finalName, std::make_format_args(now));
+		}
+		catch (const std::format_error&)
+		{
+			// do nothing
+		}
+
+		FStream = new TFileStream(finalName, TFileMode::fmWrite, TSharingMode::shDenyWrite, true); // by default only current process can write to log file 
+		//FStream->Seek(0, TSeekMode::smFromEnd); // move to the end of file 
 	}
 
 	~FileSink() override 
@@ -67,26 +81,29 @@ protected:
 	void sendMsg(const LogEvent& e) override
 	{
 		std::string str = this->FormatString(e); // FormatString adds '\n' to the end of string
-		this->FStream->Lock();
+		
+		FileLockerGuard guard(*this->FStream);
+		
 		this->FStream->Seek(0, TSeekMode::smFromEnd); // Because Lock changes current file position, we have to call Seek after Lock() to move position back to the end of log file.
 		this->FBytesWritten += static_cast<ullong>(this->FStream->WriteLn(str));
-		this->FStream->Unlock();
+		//this->FStream->Unlock();
 	}
 public:
-	FileLockSink(const std::string& name, const std::string& fileName) : FileSink<Mutex>(name)
-	{
-		this->FStream = new TFileStream(fileName, TFileMode::fmWrite, TSharingMode::shDenyNo); // by default only current process can write to log file 
-		this->FStream->Seek(0, TSeekMode::smFromEnd); // move to the end of file 
-	}
+	using FileSink<Mutex>::FileSink; // class will use constructor(s) of parent class
 
-	//using FileSink<Mutex>::FileSink;
+	/*FileLockSink(const std::string& name, const std::string& fileName) : FileSink<Mutex>(name)
+	{
+		this->FStream = new TFileStream(fileName, TFileMode::fmWrite, TSharingMode::shDenyNo, true); // by default only current process can write to log file 
+		this->FStream->Seek(0, TSeekMode::smFromEnd); // move to the end of file 
+	}*/
+
 };
 
 template<class Mutex>
 class StdoutSink : public BaseSink<Mutex>
 {
 public:
-	StdoutSink(const std::string& name) : BaseSink<Mutex>(name) { /*SetLayout(new PatternLayout());*/ }
+	StdoutSink(const std::string& name) : BaseSink<Mutex>(name) { }
 
 	void sendMsg(const LogEvent& e) override
 	{
@@ -112,7 +129,7 @@ template<class Mutex>
 class StderrSink : public BaseSink<Mutex>
 {
 public:
-	StderrSink(const std::string& name) : BaseSink<Mutex>(name) { /*SetLayout(new PatternLayout());*/ }
+	StderrSink(const std::string& name) : BaseSink<Mutex>(name) { }
 
 	void sendMsg(const LogEvent& e) override
 	{
@@ -127,7 +144,7 @@ class StringSink : public BaseSink<Mutex>
 private:
 	std::ostringstream output;
 public:
-	StringSink(const std::string& name) : BaseSink<Mutex>(name) { /*SetLayout(new PatternLayout());*/ }
+	StringSink(const std::string& name) : BaseSink<Mutex>(name) { }
 
 	void sendMsg(const LogEvent& e) override
 	{

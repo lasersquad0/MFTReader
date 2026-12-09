@@ -1,10 +1,14 @@
 /*
- * Common.cpp
+ * Common-hdr.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
+
+#ifdef WIN32
+#include <windows.h>
+#endif
 
 #include <string.h> // need for strstr under Linux
 #include <sstream>
@@ -13,6 +17,9 @@
 #include <algorithm>
 #include <sys/timeb.h>
 #include "Common.h"
+#include "Compare.h"
+
+LOGENGINE_NS_BEGIN
 
 // truncates Value to Precision digits after point
 LOGENGINE_INLINE double round(const double Value, const int Precision)
@@ -271,7 +278,7 @@ LOGENGINE_INLINE std::string StripFileExt(const std::string& FileName)
 		return FileName;
 }
 
-LOGENGINE_INLINE std::string StringReplace(const std::string& S, const std::string& SearchPattern, const std::string& ReplacePattern)
+/*LOGENGINE_INLINE std::string StringReplace(const std::string& S, const std::string& SearchPattern, const std::string& ReplacePattern)
 {
 	if(SearchPattern.size() == 0 || S.size() == 0)
 		return "";
@@ -285,7 +292,7 @@ LOGENGINE_INLINE std::string StringReplace(const std::string& S, const std::stri
 	temp1 = SearchStr.c_str();
 	while(true)
 	{
-		temp2 = (char*)strstr(temp1, SearchPattern.c_str()); // explicit cast requred by C++ Builder 6
+		temp2 = (char*)strstr(temp1, SearchPattern.c_str()); // explicit cast requred by C++ Builder
 		if(temp2 == nullptr)
 		{
 			Result += temp1;
@@ -297,6 +304,45 @@ LOGENGINE_INLINE std::string StringReplace(const std::string& S, const std::stri
 		temp1   = temp2 + SearchPattern.length();
 	}
 	return Result;
+}*/
+
+LOGENGINE_INLINE std::string StringReplace(const std::string& SearchString, const std::string& SearchPattern, const std::string& ReplacePattern)
+{
+	if (SearchPattern.size() == 0 || SearchString.size() == 0)
+		return "";
+
+	std::string result;
+	result.reserve(2*SearchString.size()); // reserve more than SearchString, just in case
+
+	size_t pos1 = 0, pos2 = 0;
+	while (true)
+	{
+		pos2 = SearchString.find(SearchPattern, pos1);
+		if (pos2 == std::string::npos) break;
+
+		result += SearchString.substr(pos1, pos2 - pos1);
+		result += ReplacePattern;
+		pos1 = pos2 + SearchPattern.size();
+	}
+
+	result += SearchString.substr(pos1);
+
+	return result;
+}
+
+
+// remove any leading and traling \n and \r
+LOGENGINE_INLINE std::string DelCRLF(const std::string& str)
+{
+	size_t strBegin = str.find_first_not_of("\r\n");
+	if (strBegin == std::string::npos) return "";
+
+	size_t strEnd = str.find_last_not_of("\r\n"); // strEnd != npos always here
+
+	//if(strEnd != std::string::npos)
+	//	str.erase(strEnd + 1 /*, s.size() - strEnd*/);
+
+	return str.substr(strBegin, strEnd - strBegin + 1);
 }
 
 #define DATETIME_BUF 100
@@ -399,79 +445,52 @@ LOGENGINE_INLINE std::string FormatCurrDateTime(const std::string& FormatStr)
 	return ss;
 }
 
-LOGENGINE_INLINE std::string DelCRLF(std::string str) // str passed by value here intentionally
-{
-	// remove any leading and traling \n and \r, just in case.
-	size_t strBegin = str.find_first_not_of("\r\n");
-	if (strBegin == std::string::npos) return "";
-	
-	size_t strEnd = str.find_last_not_of("\r\n");
-	assert(strEnd != std::string::npos);
-	
-	str.erase(strEnd + 1 /*, s.size() - strEnd*/);
-	str.erase(0, strBegin);
-
-	return str;
-
-/*	int j = 0;
-	std::string res;
-	res.resize(S.length());
-	for(uint i = 0; i < S.length(); i++)
-	{
-		if(S[i] != '\n' && S[i] != '\r')
-			res[j++] = S[i];
-		res[j] = '\0';
-	}
-	//res = res.erase(strlen(res.c_str()));
-	return res; */
-}
-
-LOGENGINE_INLINE std::string TrimSPCRLF(std::string str) // str passed by value here intentionally
-{
-	// remove any leading and traling spaces, tabs and \n, \r.
+// remove any leading and traling spaces, tabs, \n and \r.
+LOGENGINE_INLINE std::string TrimSPCRLF(const std::string& str) 
+{	
 	size_t strBegin = str.find_first_not_of(" \t\r\n");
 	if (strBegin == std::string::npos) return "";
 
 	size_t strEnd = str.find_last_not_of(" \t\r\n");
-	assert(strEnd != std::string::npos);
 
-	str.erase(strEnd + 1 /*, S.size() - strEnd*/); // erase till end of string
-	str.erase(0, strBegin);
+	//str.erase(strEnd + 1 /*, S.size() - strEnd*/); // erase till end of string
+	//str.erase(0, strBegin);
 	
-	return str;
+	return str.substr(strBegin, strEnd - strBegin + 1);
 }
 
-LOGENGINE_INLINE std::string Trim(std::string str) // str passed by value here intentionally
+// remove any leading and traling spaces tabs.
+LOGENGINE_INLINE std::string Trim(const std::string& str) 
 {
-	// remove any leading and traling spaces tabs.
 	size_t strBegin = str.find_first_not_of(" \t");
 	if (strBegin == std::string::npos) return "";
 	
 	size_t strEnd = str.find_last_not_of(" \t");
-	assert(strEnd != std::string::npos);
 	
-	str.erase(strEnd + 1 /*, str.size() - strEnd*/);
-	str.erase(0, strBegin);
+	//str.erase(strEnd + 1 /*, str.size() - strEnd*/);
+	//str.erase(0, strBegin);
 
-	return str;
+	return str.substr(strBegin, strEnd - strBegin + 1);
 }
 
-LOGENGINE_INLINE std::string TrimLeft(std::string str) // str passed by value here intentionally
+// remove any leading spaces and tabs
+LOGENGINE_INLINE std::string TrimLeft(const std::string& str) 
 {
-	// remove any leading spaces and tabs
 	size_t strBegin = str.find_first_not_of(" \t");
-	str.erase(0, strBegin);
+	if (strBegin == std::string::npos) return "";
+	//str.erase(0, strBegin);
 
-	return str;
+	return str.substr(strBegin);
 }
 
-LOGENGINE_INLINE std::string TrimRight(std::string str) // str passed by value here intentionally
+// remove any trailing spaces and tabs
+// str passed by value here intentionally
+LOGENGINE_INLINE std::string TrimRight(const std::string& str)
 {
-	// remove any trailing spaces and tabs
 	size_t strEnd = str.find_last_not_of(" \t");
-	str.erase(strEnd + 1/*, str.size() - strEnd*/);
+	//str.erase(strEnd + 1/*, str.size() - strEnd*/);
 
-	return str;
+	return str.substr(0, strEnd + 1);
 }
 
 /*
@@ -509,7 +528,7 @@ int CompareNCase(const std::string& str1, const std::string& str2)
 //#endif
 } */
 
-LOGENGINE_INLINE bool isUInt(std::string & value)
+LOGENGINE_INLINE bool IsUInt(std::string & value)
 {
 	if (value.size() == 0) return false;
 
@@ -537,6 +556,15 @@ LOGENGINE_INLINE uint GetThreadID(const std::thread::id& id)
 	return thrID;
 }
 
+LOGENGINE_INLINE uint GetPID()
+{
+#ifdef WIN32
+	return GetCurrentProcessId();
+#else
+	return getpid();
+#endif
+}
+
 static char mytolower(int c) // to eliminate compile warning "warning C4244: '=': conversion from 'int' to 'char', possible loss of data"
 {
 	return static_cast<char>(tolower(c));
@@ -547,4 +575,5 @@ LOGENGINE_INLINE std::string StrToLower(std::string str) // needs to be passed b
 	return str;
 }
 
+LOGENGINE_NS_END
 

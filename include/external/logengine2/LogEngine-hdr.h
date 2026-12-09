@@ -1,7 +1,7 @@
 /*
  * LogEngine-hdr.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -347,12 +347,13 @@ LOGENGINE_INLINE void InitFromFile(const std::string& fileName)
 		size_t n = sectName.find('.');
 		if (/*(n != std::string::npos) &&*/ EqualNCase<std::string>(sectName.substr(0, n), LOGGER_PREFIX) )
 		{
-			auto& section = reader.GetSection(sectName);
-
-			std::string loggerName = (n == std::string::npos) ? "" : sectName.substr(n + 1); // loggerName should be ampty if '.' is missing in the section name
+			// to properly handle incorrect section names like [logger] and [logger.]
+			std::string loggerName = (n == std::string::npos) ? "" : sectName.substr(n + 1); // loggerName should be empty if '.' is missing in the section name
 
 			if (loggerName.empty()) 
 				throw LogException("Logger name cannot be empty. See section '" + sectName + "' in " + fileName +" file.");
+
+			auto& section = reader.GetSection(sectName);
 
 			Logger& logger = GetLogger(loggerName);
 			logger.SetLogLevel(LLfromString(reader.GetValue(sectName, LOGLEVEL_PARAM, LL_DEFAULT_NAME, 0)));
@@ -419,16 +420,17 @@ LOGENGINE_INLINE void InitFromFile(const std::string& fileName)
 					}
 
 					sink->SetLogLevel(LLfromString(reader.GetValue(sinkSectName, LOGLEVEL_PARAM, LL_DEFAULT_NAME, 0)));
-					PatternLayout* lay = new PatternLayout();
-					lay->SetPattern(reader.GetValue(sinkSectName, PATTERNALL_PARAM, DefaultLinePattern, 0));
-					if (reader.HasValue(sinkSectName, CRITPATTERN_PARAM))  lay->SetCritPattern(reader.GetValue(sinkSectName, CRITPATTERN_PARAM));
-					if (reader.HasValue(sinkSectName, ERRORPATTERN_PARAM)) lay->SetErrorPattern(reader.GetValue(sinkSectName, ERRORPATTERN_PARAM));
-					if (reader.HasValue(sinkSectName, WARNPATTERN_PARAM))  lay->SetWarnPattern(reader.GetValue(sinkSectName, WARNPATTERN_PARAM));
-					if (reader.HasValue(sinkSectName, INFOPATTERN_PARAM))  lay->SetInfoPattern(reader.GetValue(sinkSectName, INFOPATTERN_PARAM));
-					if (reader.HasValue(sinkSectName, DEBUGPATTERN_PARAM)) lay->SetDebugPattern(reader.GetValue(sinkSectName, DEBUGPATTERN_PARAM));
-					if (reader.HasValue(sinkSectName, TRACEPATTERN_PARAM)) lay->SetTracePattern(reader.GetValue(sinkSectName, TRACEPATTERN_PARAM));
+					//PatternLayout* lay = new PatternLayout();
+					//lay->SetPattern(reader.GetValue(sinkSectName, PATTERNALL_PARAM, DefaultLinePattern, 0));
+					sink->SetPattern(reader.GetValue(sinkSectName, PATTERNALL_PARAM, DefaultLinePattern, 0));
+					if (reader.HasValue(sinkSectName, CRITPATTERN_PARAM))  sink->SetPattern(llCritical, reader.GetValue(sinkSectName, CRITPATTERN_PARAM));
+					if (reader.HasValue(sinkSectName, ERRORPATTERN_PARAM)) sink->SetPattern(llError,    reader.GetValue(sinkSectName, ERRORPATTERN_PARAM));
+					if (reader.HasValue(sinkSectName, WARNPATTERN_PARAM))  sink->SetPattern(llWarning,  reader.GetValue(sinkSectName, WARNPATTERN_PARAM));
+					if (reader.HasValue(sinkSectName, INFOPATTERN_PARAM))  sink->SetPattern(llInfo,     reader.GetValue(sinkSectName, INFOPATTERN_PARAM));
+					if (reader.HasValue(sinkSectName, DEBUGPATTERN_PARAM)) sink->SetPattern(llDebug,    reader.GetValue(sinkSectName, DEBUGPATTERN_PARAM));
+					if (reader.HasValue(sinkSectName, TRACEPATTERN_PARAM)) sink->SetPattern(llTrace,    reader.GetValue(sinkSectName, TRACEPATTERN_PARAM));
 
-					sink->SetLayout(lay);
+					//sink->SetLayout(lay);
 					sink->FillProperties(reader.GetSection(sinkSectName));
 					auto ssink = std::shared_ptr<Sink>(sink);
 					sinkCache.SetValue(sn, ssink);

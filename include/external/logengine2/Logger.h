@@ -1,16 +1,12 @@
 /*
  * Logger.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
 
 #pragma once
-
-//#if defined(WIN32) && _HAS_CXX20==1 && !defined(__BORLANDC__)
-//#include <format>
-//#endif
 
 #include <stdarg.h>
 #include <string>
@@ -45,7 +41,8 @@ private:
 	SinkList FSinks;
 	bool FAsync = false;
 	Properties FProperties;
-	void InternalLog(const LogEvent& le) { SendToAllSinks(le); }
+	std::locale FLocale;
+	void internalLog(const LogEvent& le) { SendToAllSinks(le); }
 
 public:
 	//TODO shall we add FQueue capacity size to constructor parameters?
@@ -79,6 +76,7 @@ public:
 	}
 	
 	std::string GetName() { return FName; }
+	void Imbue(const std::locale& loc) { FLocale = loc; }
 
 	bool GetAsyncMode() { return FAsync; }
 	void SetAsyncMode(bool amode)
@@ -120,7 +118,7 @@ public:
 	{
 		for (auto& sk: FSinks)
 		{
-			sk->SetPattern(pattern, ll);
+			sk->SetPattern(ll, pattern);
 		}
 	}
 
@@ -180,7 +178,6 @@ public:
 		}
 	}
 
-//#if defined(WIN32) && _HAS_CXX20==1 && !defined(__BORLANDC__)
 	template<class ... Args>
 	void CritFmt(const std::format_string<Args...> fmt, Args&& ...args)
 	{
@@ -225,13 +222,13 @@ public:
 		// TODO think how to pass all args into SendToAllSinks and create final string there
 		if (FAsync)
 		{
-			LogEvent* event = new LogEvent(this, std::vformat(fmt.get(), std::make_format_args(args...)), ll, GetThreadID(), GetCurrDateTime());
+			LogEvent* event = new LogEvent(this, std::vformat(FLocale, fmt.get(), std::make_format_args(args...)), ll, GetThreadID(), GetCurrDateTime());
 			FQueue.PushElement(event);
 		}
 		else
 		{
-			LogEvent ev(this, std::vformat(fmt.get(), std::make_format_args(args...)), ll, GetThreadID(), GetCurrDateTime());
-			InternalLog(ev);
+			LogEvent ev(this, std::vformat(FLocale, fmt.get(), std::make_format_args(args...)), ll, GetThreadID(), GetCurrDateTime());
+			internalLog(ev);
 		}
 	}
 //#else
@@ -381,7 +378,7 @@ public:
 		else
 		{
 			LogEvent ev(this, msg, ll, GetThreadID(), GetCurrDateTime());
-			InternalLog(ev);
+			internalLog(ev);
 		}
 	}
 
@@ -454,17 +451,28 @@ public:
 	static int ThreadProc(Logger* logger, LoggerQueue* queue)
 	{
 		LogEvent* current_msg;
-		do
+		while (true)
 		{
-			current_msg = queue->WaitForElement();
-			if (current_msg)
+			try
 			{
+				current_msg = queue->WaitForElement();
+				if (current_msg == nullptr) break; // nullptr as msg means that we need to stop this thread
+
 				LogEvent* event = current_msg;
-				logger->InternalLog(*event);
+				logger->internalLog(*event);
 				delete event;
 			}
-
-		} while (current_msg); // nullptr as msg means that we need to stop this thread
+			catch (std::exception& e)
+			{
+				LogEvent ev(logger, std::format("Exception has caught by async logging thread: {}", e.what()), llError, GetThreadID(), GetCurrDateTime());
+				logger->internalLog(ev);
+			}
+			catch (...)
+			{
+				LogEvent ev(logger, "UNKNOWN exception has caught by async logging thread.", llError, GetThreadID(), GetCurrDateTime());
+				logger->internalLog(ev);
+			}
+		}
 
 		return 0;
 	}

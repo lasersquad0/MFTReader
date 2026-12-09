@@ -1,13 +1,13 @@
 /*
-* Properties.cpp
+* Properties-hde.h
 *
-* Copyright 2025, LogEngine2 Project. All rights reserved.
+* Copyright 2026, LogEngine2 Project. All rights reserved.
 *
 * See the COPYING file for the terms of usage and distribution.
 */
 
 //#include <limits.h>
-#include <istream>
+#include <iostream>
 #include "Properties.h"
 
 
@@ -100,23 +100,23 @@ LOGENGINE_INLINE int Properties::GetInt(const std::string& property, int default
 	if(value.size() == 0)
 		return defaultValue;
 	
-	int res = atoi(value.c_str());
-	res = res == INT_MAX ? defaultValue : res;
-	return res;
+	auto res = strtol(value.c_str(), nullptr, 10);
+	res = (res >= INT_MAX) ? defaultValue : res;
+	return (int)res;
 }
 
-LOGENGINE_INLINE ulong Properties::GetUInt(const std::string& property, ulong defaultValue /*=0*/) const
+LOGENGINE_INLINE uint Properties::GetUInt(const std::string& property, uint defaultValue /*=0*/) const
 {
 	if (!IfExists(property))
 		return defaultValue;
 
 	std::string value = Trim(GetValue(property));
 
-	if (!isUInt(value)) return defaultValue; // return defaultValue if string is NOT an integer
+	if (!IsUInt(value)) return defaultValue; // return defaultValue if string is NOT an integer
 
-	ulong res = strtoul(value.c_str(), nullptr, 0);
-	res = res > LONG_MAX ? defaultValue : res;
-	return res;
+	ulong res = strtoul(value.c_str(), nullptr, 10);
+	//if (res == ULONG_MAX) return defaultValue; // overflow of unsigned long
+	return res >= UINT_MAX ? defaultValue : (uint)res; // we need unsigned int therefore check if it is in a valid range
 }
 
 LOGENGINE_INLINE bool Properties::GetBool(const std::string& property, bool defaultValue /*=false*/) const
@@ -130,7 +130,7 @@ LOGENGINE_INLINE bool Properties::GetBool(const std::string& property, bool defa
 	//if(!IfExists(property))
 		//return defaultValue;
 	
-//	std::string value = trim(GetValue(property));
+    // std::string value = trim(GetValue(property));
 	
 	//return StrToBool(value); //(EqualNCase(value, "true") || EqualNCase(value, "1") || EqualNCase(value, "yes"));
 }

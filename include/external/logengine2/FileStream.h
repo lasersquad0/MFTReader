@@ -1,7 +1,7 @@
 /*
  * FileStream.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -9,31 +9,26 @@
 #ifndef FILESTREAM_H
 #define FILESTREAM_H
 
-#include <string.h> // for strlen() under Linux
-#include <sys/stat.h>
+//#include <string.h> // for strlen() under Linux
+#ifdef WIN32
+#include <share.h>
+#endif
+
+#include <string.h>
 #include <string>
 #include <exception>
 #include <locale>
-#include <share.h>
-
 #include "Common.h"
 
 LOGENGINE_NS_BEGIN
 
-enum TFileMode:int { fmRead, fmWrite, fmReadWrite, fmWriteTrunc };
-enum TSharingMode:int { shDefault, shDenyNo, shDenyRead, shDenyWrite, shDenyReadWrite };
+enum TFileMode: int { fmRead, fmWrite, fmReadWrite, fmWriteTrunc };
+enum TSharingMode: int { shDefault, shDenyNo, shDenyRead, shDenyWrite, shDenyReadWrite };
 enum class TSeekMode { smFromBegin, smFromEnd, smFromCurrent };
 
- /*
-#if defined (__BORLANDC__)
-#define _SH_DENYRW SH_DENYRW
-#define _SH_DENYWR SH_DENYWR
-#define _SH_DENYRD SH_DENYRD
-#define _SH_DENYNO SH_DENYNO
-#endif
- */
+#ifdef WIN32
 
-// this is my special sharing mode
+ // this is my special sharing mode
 #define _SH_DEFAULT 0
 
 //TSharingMode is array index here
@@ -41,6 +36,8 @@ static const int SharingModes[] { _SH_DEFAULT, _SH_DENYNO, _SH_DENYRD, _SH_DENYW
 
 //TFileMode is array index here
 static const int DefaultSharingModes[] { _SH_DENYNO, _SH_DENYWR, _SH_DENYWR, _SH_DENYWR };
+
+#endif
 
 #define IO_EXCEPTION_PREFIX "IOException : "
 
@@ -59,6 +56,8 @@ private:
 	std::string whatText;
 };
 
+class TStream;
+using TStreamManip = TStream& (*)(TStream&);
 
 class TStream
 {
@@ -74,60 +73,61 @@ public:
 	//virtual int ReadChar();
 	//virtual int ReadWChar();
 	virtual std::string ReadPString();
-	virtual void WritePString(std::string& str);
+	virtual void WritePString(const std::string& str);
 	virtual bool Eof() { return FEOF; }
+
+	TStream& operator<<(TStreamManip manip)
+	{
+		return manip(*this);
+	}
 
 	template<class R>
 	void operator >>(R& Value)
 	{
-		//static_assert(std::is_integral<R>::value || std::is_floating_point<R>::value); // template works only for integral types + float types
 		if constexpr (std::is_integral<R>::value || std::is_floating_point<R>::value)
 		{
 			if (Read(&Value, sizeof(Value)) != sizeof(Value)) // integral type needs to be read in full, that is why we throw an exception if not.
+				throw IOException("End of stream reached!");
+		}
+		else if constexpr (std::is_pointer<R>::value)
+		{
+			if (Read(&Value, sizeof(Value)) != sizeof(Value)) // pointer type also needs to be read in full, we throw an exception if not.
 				throw IOException("End of stream reached!");
 		}
 		else if constexpr (std::is_base_of<std::basic_string<typename R::value_type, typename R::traits_type>, R>::value)
 		{
 			Value = ReadString<R>();
 		}
-
+		else 
+			static_assert(false, "Type is not supported");
 	}
 
 	template<typename W>
 	TStream& operator <<(const W& Value)
 	{
-		//static_assert(std::is_integral<W>::value || std::is_floating_point<W>::value); // template works only for integral types + float types
-
 		if constexpr (std::is_integral<W>::value || std::is_floating_point<W>::value)
 		{
 			Write(&Value, sizeof(Value));
 		}
-		/*else if constexpr (std::is_same_v<W, wchar_t*>)
+		else if constexpr (std::is_pointer<W>::value)
 		{
-			auto len = wcslen(Value) * sizeof(wchar_t);
-			if (Write(Value, len) != len)
-				throw IOException("Cannot write to the stream.");
+			Write(&Value, sizeof(Value));
 		}
-		else if (std::is_integral<std::remove_pointer<W>>::value) // W is a pointer to integral type
-		{
-		}*/
 		else if constexpr (std::is_base_of<std::basic_string<typename W::value_type, typename W::traits_type>, W>::value)
 		{
 			Write(Value.data(), Value.size() * sizeof(typename W::value_type));
-
-			// why do we write endline on each operator<< call????????
-			//W endL;
-			//BUILD_ENDL(endL);
-			//Write(endL.data(), endL.size() * sizeof(W::value_type));
 		}
+		else
+			static_assert(false, "Type is not supported");
 
 		return *this;
 	}
 
-	template<typename CharT, typename Traits>
-	TStream& operator<<(std::basic_ostream<CharT, Traits>& (*manip)(std::basic_ostream<CharT, Traits>&))
+	//template<typename CharT/*, typename Traits*/>
+	/*TStream& operator<<(std::basic_ostream<CharT>& (*manip)(std::basic_ostream<CharT>&))
 	{
-		if (manip == std::endl<CharT, Traits>) {
+		if (manip == std::endl<CharT>) 
+		{
 			// Your custom logic for endl goes here
 			*this << '\n';
 			this->Flush();
@@ -138,13 +138,13 @@ public:
 		}
 		
 		return *this;
-	}
+	}*/
 
 	template<typename R>
 	int ReadChar()
 	{
 		typename R::value_type c;
-		if (Read(&c, sizeof(c)) == sizeof(R::value_type))
+		if (Read(&c, sizeof(c)) == sizeof(typename R::value_type))
 			return c;
 		else
 			return -1;
@@ -160,19 +160,20 @@ public:
 	}
 
 	// reading string char-by-char until EndLineChar ('\n') reached.
+	// characters sequence may contain \r\n as end of string, then delete \r if it goes before \n 
 	template<typename R>
 	R ReadString()
 	{
 		// check if class R is instantiation or descendant of std::basic_string
 		static_assert(std::is_base_of<std::basic_string<typename R::value_type, typename R::traits_type>, R>::value);
 
-		R value;
+		R value{};
 		do
 		{
 			int c = ReadChar<R>();
 			if (c == EndLineChar)
 			{
-				if (value[value.size() - 1] == CRChar) value.resize(value.size() - 1); // if '\r' has been read right BEFORE '\n' delete it
+				if (value.size() > 0 && value[value.size() - 1] == CRChar) value.resize(value.size() - 1); // if '\r' has been read right BEFORE '\n' delete it
 				return value;
 			};
 			if (c == -1) return value; // end of file reached
@@ -193,6 +194,14 @@ public:
 	//void operator >>(std::string& Value);
 	//void operator >>(std::wstring& Value);
 };
+
+// implementation of manipulator
+inline TStream& endl(TStream& stream)
+{
+	stream << EndLineChar;
+    stream.Flush(); // because we write end line char
+	return stream;
+}
 
 #define DEFAULT_BUF_SIZE 1024
 
@@ -232,7 +241,8 @@ private:
 	TSharingMode FSharingMode;
 	int hf = 0;  // file handle
 public:
-	TFileStream(const std::string& FileName, const TFileMode fMode = TFileMode::fmWrite, const TSharingMode sMode = TSharingMode::shDefault);
+	// if Append=true then file will be opened with _O_APPEND flag (Moves the file pointer to the end of the file before every write operation)
+	TFileStream(const std::string& FileName, const TFileMode fMode = TFileMode::fmWrite, const TSharingMode sMode = TSharingMode::shDefault, bool Append = false);
 	~TFileStream() override;
 	int Read(void* Buffer, size_t Size) override;
 	size_t Write(const void* Buffer, const size_t Size) override;
@@ -253,6 +263,16 @@ public:
 
 	std::string GetFileName() const { return FFileName; }
 
+};
+
+// helper class to safe unlock file if an excpetion thrown between Lock and Unlock calls.
+// works very similar to std::lock_guard for mutexes
+class FileLockerGuard
+{
+	TFileStream& FF;
+public:
+	FileLockerGuard(TFileStream& f) :FF(f) { f.Lock(); }
+	~FileLockerGuard() { FF.Unlock(); }
 };
 
 LOGENGINE_NS_END

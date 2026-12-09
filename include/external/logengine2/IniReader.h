@@ -1,7 +1,7 @@
 /*
  * IniReader.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -13,6 +13,7 @@
 #include "Common.h"
 #include "DynamicArrays.h"
 
+LOGENGINE_NS_BEGIN
 
 #define FIO_EXCEPTION_PREFIX "Ini file exception : "
 
@@ -218,3 +219,5 @@ public:
 	}
 
 };
+
+LOGENGINE_NS_END

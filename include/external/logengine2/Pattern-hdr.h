@@ -1,7 +1,7 @@
 /*
- * Pattern.cpp
+ * Pattern-hdr.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -40,9 +40,6 @@ LOGENGINE_INLINE std::string Pattern::Format(const LogEvent& event, Properties& 
 
 // forward declaration of one global function from LogEngine.h instead of including entire LogEngine.h
 std::string GetProperty(const std::string& name, const std::string& defaultValue = "");
-
-#define MACRO_SEP '%'
-#define MACRO_SEP_STR "%"
 
 /*
 LOGENGINE_INLINE void Pattern::parsePattern2(const std::string& pattern)
@@ -142,7 +139,6 @@ LOGENGINE_INLINE void Pattern::parsePattern(const std::string& pattern)
 
 			if (i < pattern.size()) // do not forget to add second % to placeholder
 				macro += pattern[i++];
-
 
 			Holder** holderPtr = FDefHolders.GetValuePointer(macro);
 			if (holderPtr == nullptr)

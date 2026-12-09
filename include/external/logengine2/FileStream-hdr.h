@@ -1,26 +1,24 @@
 /*
- * FileStream.cpp
+ * FileStream-hdr.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
 
-#include <sys/stat.h>
-#include <sys/locking.h>
 #include <fcntl.h>
 #include <errno.h>
-#include <string.h>
+#include <sys/stat.h>
 
 #ifdef WIN32
 #include <io.h>
+#include <sys/locking.h>
 #else
 #include <sys/io.h>
 #include <unistd.h>
 #endif
 
 #include <cassert>
-#include "windows.h"
 #include "FileStream.h"
 
 
@@ -84,16 +82,18 @@ void TStream::operator >>(wstring& Value)
 
 LOGENGINE_INLINE std::string TStream::ReadPString()
 {
+	//TODO str.size() is 64 bit, shall we save some memory and save size as unsigned int which is 32bit?
 	std::string res;
 	size_t i;
 	*this >> i;    // reading string size
 	res.resize(i); // allocating space in string
-	Read(res.data(), i); // res.length());
+	Read(res.data(), i);
 	return res;
 }
 
-LOGENGINE_INLINE void TStream::WritePString(std::string& str)
+LOGENGINE_INLINE void TStream::WritePString(const std::string& str)
 {
+	//TODO str.size() is 64 bit, shall we save some memory and save size as unsigned int which is 32bit?
 	*this << str.size();
 	*this << str.data();
 }
@@ -117,7 +117,7 @@ LOGENGINE_INLINE int TMemoryStream::Read(void* Buffer, size_t Size)
 	if (Buffer == nullptr) return -1;
 	if (Size == 0) return -1;
 
-	FEOF = Size >= FSize - FRPos;
+	FEOF = Size >= FSize - FRPos; //TODO may be Size > FSize - FRPos to be more compatible with File Streams ?
 
 	if (FRPos + Size > FSize) Size = FSize - FRPos;
 	if (Size == 0) return 0; // we've have read everything (EOF reached)
@@ -193,6 +193,7 @@ LOGENGINE_INLINE TMemoryStream::pos_type TMemoryStream::SeekW(const off_t Offset
 	throw IOException("Invalid TMemoryStream::SeekW() mode.");
 }
 
+// Size has to be is in bytes! (not in chars)
 LOGENGINE_INLINE void TMemoryStream::SetBuffer(uint8_t* Buffer, size_t Size)
 {
 	ResetPos();
@@ -210,7 +211,7 @@ LOGENGINE_INLINE void TMemoryStream::UnsetBuffer()
 	// otherwise reset all positions and allocate buffer of default size
 	ResetPos();
 	FNeedFree = true;
-	FMemory = new uint8_t[DEFAULT_BUF_SIZE];
+	FMemory = static_cast<uint8_t*>(malloc(DEFAULT_BUF_SIZE)); //new uint8_t[DEFAULT_BUF_SIZE];
 	FSize = DEFAULT_BUF_SIZE;
 }
 
@@ -226,53 +227,55 @@ LOGENGINE_INLINE void TMemoryStream::UnsetBuffer()
 #define myclose _close
 #define myflush _commit
 
-//#ifdef __BORLANDC__
-//#define mylocking locking
-//#else
-#define mylocking _locking
-//#endif
-
 #else
 
 #define mylseek lseek
 #define myread read
 #define mywrite write
-#define myclose clos
+#define myclose close
 #define myflush fsync
+
 #endif
 
 
-LOGENGINE_INLINE TFileStream::TFileStream(const std::string& FileName, const TFileMode fMode, const TSharingMode sMode)
+// Linux does not have O_BINARY definition, define it if not defined
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
+
+LOGENGINE_INLINE TFileStream::TFileStream(const std::string& FileName, const TFileMode fMode, const TSharingMode sMode, bool Append)
 {
 	FFileName = FileName;
 	FFileMode = fMode;
 	FSharingMode = sMode;
 	hf = 0;
+	int flags = O_BINARY;
 
+	if (Append) flags |= O_APPEND;
 
-#if defined(WIN32) //&& !defined(__BORLANDC__)
+#if defined(WIN32)
 	errno_t res = 0;
-	int activeMode;
+	int activeShMode;
 
 	if (sMode == TSharingMode::shDefault) 
-		activeMode = DefaultSharingModes[fMode];
+		activeShMode = DefaultSharingModes[fMode];
 	else 
-		activeMode = SharingModes[sMode];
+		activeShMode = SharingModes[sMode];
 
 	switch (fMode)
 	{
-	case TFileMode::fmRead:      res = _sopen_s(&hf, FFileName.c_str(), O_RDONLY | O_BINARY,           activeMode, _S_IREAD | _S_IWRITE); break;
-	case TFileMode::fmWrite:     res = _sopen_s(&hf, FFileName.c_str(), O_WRONLY | O_CREAT | O_BINARY, activeMode, _S_IREAD | _S_IWRITE); break;
-	case TFileMode::fmReadWrite: res = _sopen_s(&hf, FFileName.c_str(), O_RDWR   | O_CREAT | O_BINARY, activeMode, _S_IREAD | _S_IWRITE); break;
-	case TFileMode::fmWriteTrunc:res = _sopen_s(&hf, FFileName.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, activeMode, _S_IREAD | _S_IWRITE); break;
+	case TFileMode::fmRead:      res = _sopen_s(&hf, FFileName.c_str(), flags | O_RDONLY /* | O_BINARY*/, activeShMode, _S_IREAD | _S_IWRITE); break;
+	case TFileMode::fmWrite:     res = _sopen_s(&hf, FFileName.c_str(), flags | O_WRONLY | O_CREAT /* | O_BINARY */ , activeShMode, _S_IREAD | _S_IWRITE); break;
+	case TFileMode::fmReadWrite: res = _sopen_s(&hf, FFileName.c_str(), flags | O_RDWR   | O_CREAT /* | O_BINARY */ , activeShMode, _S_IREAD | _S_IWRITE); break;
+	case TFileMode::fmWriteTrunc:res = _sopen_s(&hf, FFileName.c_str(), flags | O_WRONLY | O_CREAT | O_TRUNC /* | O_BINARY */ , activeShMode, _S_IREAD | _S_IWRITE); break;
 	}
 #else
 	switch (fMode)
 	{
-	case fmRead:       hf = open(FFileName.c_str(), O_RDONLY); break;
-	case fmWrite:      hf = open(FFileName.c_str(), O_WRONLY | O_CREAT, S_IREAD | S_IWRITE); break;
-	case fmReadWrite:  hf = open(FFileName.c_str(), O_RDWR   | O_CREAT, S_IREAD | S_IWRITE); break;
-	case fmWriteTrunc: hf = open(FFileName.c_str(), O_WRONLY | O_CREAT | O_TRUNC, S_IREAD | S_IWRITE); break;
+	case fmRead:       hf = open(FFileName.c_str(), flags | O_RDONLY); break;
+	case fmWrite:      hf = open(FFileName.c_str(), flags | O_WRONLY | O_CREAT, S_IREAD | S_IWRITE); break;
+	case fmReadWrite:  hf = open(FFileName.c_str(), flags | O_RDWR   | O_CREAT, S_IREAD | S_IWRITE); break;
+	case fmWriteTrunc: hf = open(FFileName.c_str(), flags | O_WRONLY | O_CREAT | O_TRUNC, S_IREAD | S_IWRITE); break;
 	}
 
 	int res = errno;
@@ -281,13 +284,23 @@ LOGENGINE_INLINE TFileStream::TFileStream(const std::string& FileName, const TFi
 	if (hf == -1)
 	{
 		std::string serr;
+		switch (res)
+		{
+		case EINVAL: serr = "Wrong file name '" + FileName + "'!"; break;
+		case EACCES: serr = "Can't get access to file '" + FileName + "'!"; break;
+		case EEXIST: serr = "File '" + FileName + "' already exists!"; break;
+		case ENOENT: serr = "File '" + FileName + "' not found!"; break;
+		default: serr = "Can't open file '" + FileName + "'!";
+
+		}
+		/*
 		if (res == EINVAL)
 			serr = "Wrong file name '" + FileName + "'!";
 		else if (res == EACCES)
 			serr = "Can't get access to file '" + FileName + "'!";
 		else
 			serr = "Can't open file '" + FileName + "'!";
-
+			*/
 		throw IOException(serr);
 	}
 }
@@ -354,8 +367,9 @@ LOGENGINE_INLINE size_t TFileStream::Write(const void* Buffer, const size_t Size
 
 LOGENGINE_INLINE size_t TFileStream::WriteLn(const std::string& str)
 {
-	auto c = Write(str);
-	return WriteCRLF() + c;
+	// important to use single write call to write entire string to file
+	return Write(str + EndLine);
+	//return WriteCRLF() + c;
 }
 
 LOGENGINE_INLINE size_t TFileStream::WriteLn(const void* Buffer, const size_t Size)
@@ -398,10 +412,16 @@ LOGENGINE_INLINE void TFileStream::Flush() const
 }
 
 // SIDE EFFECT: Lock looses current file position, moves it to the beginning of the file
+// Lock() refuses access to the file for other PROCESSES. 
+// Other THREADs in the same process still can write to the locked areas.
 LOGENGINE_INLINE void TFileStream::Lock()
 {
 	Seek(0, TSeekMode::smFromBegin);
-	BOOL res = mylocking(hf, LK_LOCK, MAXLONG); // _locking uses current position only for lock/unlock operations, that is why we need Seek() before _locking
+#ifdef WIN32
+	int res = _locking(hf, LK_LOCK, INT_MAX); // _locking uses current position only for lock/unlock operations, that is why we need Seek() before _locking
+#else
+	int res = lockf(hf, F_LOCK, 0); // len=0 means that rest of the file is locked (from current position to end of the file)
+#endif
 	if (res)
 	{
 		int ecode = errno;
@@ -417,10 +437,16 @@ LOGENGINE_INLINE void TFileStream::Lock()
 }
 
 // SIDE EFFECT: Unlock looses current file position, moves it to the beginning of the file
+// Lock() and Unlock() prevent access to the file from other PROCESSES. 
+// Other THREADs in the same process still can write to the locked areas.
 LOGENGINE_INLINE void TFileStream::Unlock()
 {
 	Seek(0, TSeekMode::smFromBegin);
-	BOOL res = mylocking(hf, LK_UNLCK, MAXLONG);
+#ifdef WIN32
+	int res = _locking(hf, LK_UNLCK, INT_MAX);
+#else
+	int res = lockf(hf, F_ULOCK, 0);
+#endif
 	if (res)
 	{
 		int ecode = errno;

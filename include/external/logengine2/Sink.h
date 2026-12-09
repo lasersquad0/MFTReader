@@ -1,7 +1,7 @@
 /*
  * Sink.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -48,7 +48,7 @@ public:
 	/**
 	* Sets log line pattern for the specified log level
 	**/
-	virtual void SetPattern(const std::string& pattern, LogLevel ll) = 0;
+	virtual void SetPattern(LogLevel ll, const std::string& pattern) = 0;
 
 	/**
 	* Sets one log line pattern for all log levels
@@ -81,15 +81,9 @@ public:
 	**/
 	virtual ullong* GetMessageCounts() = 0;
 	
-	LogLevel GetLogLevel() const 
-	{ 
-		return FLogLevel.load(); 
-	}
+	LogLevel GetLogLevel() const { return FLogLevel.load(); }
 	
-	void SetLogLevel(LogLevel ll) 
-	{
-		FLogLevel.store(ll); 
-	}
+	void SetLogLevel(LogLevel ll) {	FLogLevel.store(ll); }
 
 	/**
 	 * Get the name of this sink. The name identifies the sink.

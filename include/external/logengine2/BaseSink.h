@@ -1,7 +1,7 @@
 /*
  * BaseSink.h
  *
- * Copyright 2025, LogEngine2 Project. All rights reserved.
+ * Copyright 2026, LogEngine2 Project. All rights reserved.
  *
  * See the COPYING file for the terms of usage and distribution.
  */
@@ -30,9 +30,6 @@ protected:
 	ullong FMessageCounts[static_cast<int>(llnLogLevels)]{ 0,0,0,0,0,0 };
 	ullong FBytesWritten = 0; //TODO may be move to Sink class?
 
-	//bool shouldLog(const Levels::LogLevel ll) const { return FLogLevel >= ll; }
-	//virtual void sendMsg(const LogEvent& e) = 0;
-
 public:
 	BaseSink(const std::string& name, const LogLevel ll = LL_DEFAULT) : Sink(name, ll), FLayout{ new PatternLayout() }
 	{
@@ -46,21 +43,19 @@ public:
 		FLayout = nullptr;
 	}
 
-	//void Flush() override { /* does nothing here*/ }
-
-	void PubSendMsg(const LogEvent& e) override
+	void PubSendMsg(const LogEvent& le) override
 	{
 		std::lock_guard<Mutex> lock(FMutex);
 
-		if (!shouldLog(e.msgLevel)) return;
+		if (!shouldLog(le.msgLevel)) return;
 
-		sendMsg(e);
+		sendMsg(le);
 	}
 
-	std::string FormatString(const LogEvent& e) override
+	std::string FormatString(const LogEvent& le) override
 	{
-		std::string str = FLayout->Format(e, FProperties);
-		FMessageCounts[e.msgLevel]++;
+		std::string str = FLayout->Format(le, FProperties);
+		FMessageCounts[le.msgLevel]++;
 
 		return str;
 	}
@@ -76,10 +71,10 @@ public:
 	}
 
 	// sets log line pattern for the specified by parameter 'll' log line
-	void SetPattern(const std::string& pattern, LogLevel ll) override
+	void SetPattern(LogLevel ll, const std::string& pattern) override
 	{
 		std::lock_guard<Mutex> lock(FMutex);
-		FLayout->SetPattern(pattern, ll);
+		FLayout->SetPattern(ll, pattern);
 	}
 
 	// sets log line pattern for all log lines
@@ -89,14 +84,14 @@ public:
 		FLayout->SetPattern(pattern);
 	}
 
-	// sets log line pattern for the specified by parameter 'll' log line
+	// this is a way to "revert back" to default pattern for the specified log level
 	void SetDefaultPattern(LogLevel ll) override
 	{
 		std::lock_guard<Mutex> lock(FMutex);
 		FLayout->SetDefaultPattern(ll);
 	}
 
-	// sets log line pattern for all log lines
+	// this is a way to "revert back" to default patterns
 	void SetDefaultPattern() override
 	{
 		std::lock_guard<Mutex> lock(FMutex);
@@ -119,19 +114,6 @@ public:
 	{
 		return FMessageCounts;
 	}
-
-	/*Levels::LogLevel GetLogLevel() const { return FLogLevel; }
-	void SetLogLevel(Levels::LogLevel ll)
-	{
-		std::lock_guard<Mutex> lock(FMutex);
-		FLogLevel = ll;
-	}
-       */
-	/**
-	 * Get the name of this sink. The name identifies the sink.
-	 * @returns the name of the sink.
-	 **/
-	 //const std::string& GetName() const { return FName; }
 
 };
 
