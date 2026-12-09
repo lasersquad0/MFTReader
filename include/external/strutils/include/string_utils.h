@@ -5,30 +5,33 @@
 
 #pragma once
 
+#ifdef WIN32
 // this is to remove defines min, max in windows headers because they conflict with std::min std::max 
 #define NOMINMAX
-
 #include <windows.h>
+#endif
+
 #include <iostream>
 #include <string>
 #include <sstream>
 #include <vector>
 #include <filesystem>
+#include <format>
+
 
 #if defined(UNICODE) || defined(_UNICODE)
 
-#define U(quote) L##quote  
+#define _U(quote) L ## quote   
 typedef wchar_t char_t;
 typedef std::wstring string_t;
 typedef std::wstringstream stringstream_t;
 typedef std::wostream ostream_t;
-
 #define to_string_t std::to_wstring
 #define cout_t std::wcout
 
 #else
 
-#define U(quote) quote  
+#define _U(quote) quote  
 typedef char char_t; 
 typedef std::string string_t;
 typedef std::stringstream stringstream_t;
@@ -38,13 +41,80 @@ typedef std::ostream ostream_t;
 
 #endif
 
+#define U(quote) _U(quote) 
 
-//void Trim(std::string& str); //Note: str will be changed upon function return
-void TrimAndUpper(std::string& str); //Note: str will be changed upon function return
+void Trim(string_t& str); // NOTE: str will be changed upon function return
+void TrimSPCRLF(string_t& str);  //NOTE: str will be changed upon function return
+void TrimAndUpper(string_t& str); // NOTE: str will be changed upon function return
+
+// extracts filename from path with filename
+std::string ExtractFileName(const std::string& path);
+std::wstring ExtractFileName(const std::wstring& path);
+
+// extracts file dir from path with filename
+std::string ExtractFileDir(const std::string& path);
+std::wstring ExtractFileDir(const std::wstring& path);
+
+// extracts file extension from path
+std::string ExtractFileExt(const std::string& FileName);
+std::wstring ExtractFileExt(const std::wstring& FileName);
+
+// removes an extension from file name
+std::string StripFileExt(const std::string& FileName);
+std::wstring StripFileExt(const std::wstring& FileName);
+
+#ifndef WIN32
+static std::string WideToUTF8(const std::wstring& ws)
+{
+    std::string result;
+
+    // Максимум 4 байта UTF-8 на символ UTF-32
+    result.reserve(ws.size() * 4);
+
+    for (wchar_t wc : ws)
+    {
+        uint32_t cp = static_cast<uint32_t>(wc);
+
+        if (cp <= 0x7F)
+        {
+            result.push_back(static_cast<char>(cp));
+        }
+        else if (cp <= 0x7FF)
+        {
+            result.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+            result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        }
+        else if (cp <= 0xFFFF)
+        {
+            // Запрещённые UTF-16 surrogate-коды
+            if (cp >= 0xD800 && cp <= 0xDFFF)
+                throw std::runtime_error("Error in WideToUTF8. Invalid Unicode surrogate code point");
+
+            result.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+            result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        }
+        else if (cp <= 0x10FFFF)
+        {
+            result.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+            result.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        }
+        else
+        {
+            throw std::runtime_error("Error in WideToUTF8. Invalid Unicode code point");
+        }
+    }
+
+    return result;
+}
+#endif
 
 // special non-template function for wchar_t*
 //template<>
 std::string wtos(const wchar_t* wstr);
+//std::string wtos(const char* wstr);
 
 template<class WSTRING>
 std::string wtos(const WSTRING& wstr)
@@ -56,16 +126,17 @@ std::string wtos(const WSTRING& wstr)
 
     if constexpr (std::is_same_v<typename WSTRING::value_type, char>)
     {
-        return wstr; // wstr is actually std::string
+        return wstr.c_str(); // wstr is actually std::string
     }
     else
     {
         if (wstr.size() == 0) return "";
 
+#ifdef WIN32
         int len = WideCharToMultiByte(CP_UTF8, 0 /*WC_NO_BEST_FIT_CHARS*/, wstr.data(), (int)wstr.length(), nullptr, 0, nullptr, nullptr);
 
         if (len == 0)
-            throw std::runtime_error(std::format("Error in WideCharToMultiByte 1. Error code: {}", GetLastError()));
+			throw std::runtime_error(std::format("Error in WideCharToMultiByte 1. Error code: {}", GetLastError()));
 
         std::string dest;
         dest.resize(len);
@@ -73,14 +144,14 @@ std::string wtos(const WSTRING& wstr)
 
         if (!err)
             throw std::runtime_error(std::format("Error in WideCharToMultiByte 2. Error code: {}", GetLastError()));
-
+            
         return dest;
+#else
+        return WideToUTF8(wstr);
+#endif
     }
 }
 
-typedef char* pchar_t;
-// special non-template function for char*
-//template<>
 std::wstring stow(const char* str);
 
 template<typename STRING>
@@ -97,6 +168,7 @@ std::wstring stow(const STRING& str)
     }
     else
     {
+#ifdef WIN32
         if (str.size() == 0) return L"";
 
         int bufferSize = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, nullptr, 0); // Get the required buffer size
@@ -112,6 +184,9 @@ std::wstring stow(const STRING& str)
         wstr.resize(bufferSize - 1);
 
         return wstr;
+#else
+        throw std::runtime_error("Implement stow() for Linux");
+#endif
     }
 }
 
@@ -119,7 +194,7 @@ typedef wchar_t* pwchar_t; // needed for proper specialization for wchar_t*
 
 // makes conversion between string and wstring back and forth
 template<typename T>
-constexpr std::basic_string<T> convert_string(const std::filesystem::path& str)
+[[nodiscard]] std::basic_string<T> convert_string(const std::filesystem::path& str)
 {
     static_assert(std::is_same_v<T, char> || std::is_same_v<T, wchar_t>);
 
@@ -127,7 +202,7 @@ constexpr std::basic_string<T> convert_string(const std::filesystem::path& str)
     {
         return str.string();
     }
-    else if (std::is_same_v<T, wchar_t>)
+    else if constexpr (std::is_same_v<T, wchar_t>)
     {
         return str.wstring();
     }
@@ -137,8 +212,8 @@ constexpr std::basic_string<T> convert_string(const std::filesystem::path& str)
     else if (std::is_same_v<T, char32_t>) {
         return str.u32string();
     } */
-
 }
+
 
 template<class STRING>
 STRING MillisecToStr(uint64_t ms)
@@ -183,11 +258,16 @@ inline std::string MillisecToStr(uint64_t ms)
     return MillisecToStr<std::string>(ms);
 }
 
+
+
+
+
 /**
 * @brief Converts any integer like type into a STRING-like type with group separator applied.
 * @details Group separator is defined by MyGroupSeparator class
 * @param IntType Any integral type (int, long, int64_t, bool, char, wchar_t, short, etc)
 */
+/*
 template<typename STRING, typename IntType>
 STRING toStringSep(IntType v)
 {
@@ -203,7 +283,7 @@ STRING toStringSep(IntType v)
         std::string do_grouping() const override { return "\3"; } // group by 3
     };
 
-    using stream_type = std::basic_stringstream<typename STRING::value_type, typename STRING::traits_type/*, std::allocator<typename STRING::value_type>*/>;
+    using stream_type = std::basic_stringstream<typename STRING::value_type, typename STRING::traits_type>;
     stream_type ss;
     ss.imbue(std::locale(ss.getloc(), new MyGroupSeparator()));
     ss << v;  // printing to string stream with formating
@@ -215,12 +295,13 @@ string_t toStringSep(IntType v)
 {
     return toStringSep<string_t, IntType>(v);
 }
-
+*/
 /** 
 * @brief Converts any integer like type into a std::string with group separator applied.
 * @details Group separator is defined by MyGroupSeparator class
 * @param IntType Any integral type (int, long, int64_t, bool, char, wchar_t, short, etc)
 */
+/*
 template<typename IntType>
 std::string toStringSepA(IntType v)
 {
@@ -238,12 +319,13 @@ std::string toStringSepA(IntType v)
     ss << v;  // printing to string stream with formating
     return ss.str();
 }
-
+*/
 /**
 * @brief Converts any integer like type into a std::wstring with group separator applied.
 * @details Group separator is defined by MyGroupSeparator class
 * @param IntType Any integral type (int, long, int64_t, bool, char, wchar_t, short, etc)
 */
+/*
 template<typename IntType>
 std::wstring toStringSepW(IntType v)
 {
@@ -261,7 +343,7 @@ std::wstring toStringSepW(IntType v)
     ss << v;  // printing to string stream with formating
     return ss.str();
 }
-
+*/
 // split string into array of strings using Delim as delimiter
 template<class STRING>
 void StringToArray(const STRING& str, std::vector<STRING>& arr, const typename STRING::value_type Delim = '\n')
