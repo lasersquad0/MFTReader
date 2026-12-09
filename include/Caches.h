@@ -2,7 +2,7 @@
 
 #include "Debug.h"
 #include <cstdint>
-#include "logengine2/DynamicArrays.h"
+#include "LogEngine2/DynamicArrays.h"
 #include "NTFS.h"
 #include "Functions.h" // for TErrorCode
 
