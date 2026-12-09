@@ -85,7 +85,7 @@ void TFileImageRecordsLoader::Open(const string_t& imgFileName)
             throw_winapi_exception("TFileImageRecordsLoader.ReadFile");
 
         if ( (mbrSign[0] != MBR_SIGNATURE[0]) || (mbrSign[1] != MBR_SIGNATURE[1]))
-            throw std::exception(std::format("MBR signature 0x55AA is not found in file '{}'", convert_string<char>(imgFileName)).c_str());
+            throw std::exception(std::format("MBR signature 0x55AA is not found in file '{}'", wtos(imgFileName)).c_str());
 
         MBR_PARTITION_ENTRY mbr{ 0 };
         DWORD mbrOff = 0x1BE; // fixed offset to first partition entry
