@@ -12,17 +12,17 @@
 #include "Functions.h"
 
 //TODO think of better solution of FUNC logger
-LogEngine::Logger& GetLoggerFunc()
+/*LogEngine::Logger& GetLoggerFunc()
 {
     LogEngine::Logger& logger = LogEngine::GetFileLogger(MFT_LOGGER_NAME_FUNC, "LogMFTReaderFUNC.log");
     //logger.SetAsyncMode(true);
     logger.SetLogLevel(LogEngine::llInfo);
     return logger;
-}
+}*/
 
 // removes all leading and trailing \n\t\r and space symbols from string
-// works with std::wstring ONLY because std::string version already present inLogEngine
-static std::wstring TrimSPCRLF(std::wstring str) // str passed by value here intentionally
+// works with std::wstring ONLY because std::string version already present in LogEngine
+/*static std::wstring TrimSPCRLF(std::wstring str) // str passed by value here intentionally
 {
     // remove any leading and traling spaces, tabs and \n, \r.
     size_t strBegin = str.find_first_not_of(L" \t\r\n");
@@ -31,16 +31,17 @@ static std::wstring TrimSPCRLF(std::wstring str) // str passed by value here int
     size_t strEnd = str.find_last_not_of(L" \t\r\n");
     assert(strEnd != std::string::npos);
 
-    str.erase(strEnd + 1 /*, S.size() - strEnd*/); // erase till end of string
+    str.erase(strEnd + 1 /*, S.size() - strEnd*//*); // erase till end of string
     str.erase(0, strBegin);
 
     return str;
-}
+}*/
 
 // Supports both 10based mftRecID and hex format. 
 MFTRecIndex StringToMFTRecID(const string_t& strMFTRecID)
 {
-    auto recIdStr = TrimSPCRLF(strMFTRecID);
+    string_t recIdStr = strMFTRecID;
+    TrimSPCRLF(recIdStr);
     
     if (recIdStr.size() > 1 && recIdStr[0] == '0' && (recIdStr[1] == 'x' || recIdStr[1] == 'X'))
         return std::stoul(recIdStr, nullptr, 16); // exception will be thrown if option value cannot be converted into uint
@@ -85,19 +86,19 @@ std::string FormatFileAttributes(uint32_t a)
 #define HIDWORD(_) static_cast<uint32_t>(((uint64_t)(_)) >> 32)
 #define LODWORD(_) static_cast<uint32_t>(_)
 
-string_t FileDateToString(uint64_t dateTime)
+std::string FileDateToString(uint64_t dateTime)
 {
     if (dateTime == 0)
-        return _T("--never--");
+        return "--never--";
 
     const uint BUF_SZ = 100;
-    char_t buf[BUF_SZ];
+    char buf[BUF_SZ];
     DWORD dateTimeFlags = /*FDTF_DEFAULT */ FDTF_SHORTDATE | FDTF_LONGTIME | FDTF_NOAUTOREADINGORDER;
     FILETIME ft{ 0 };
 
     ft.dwLowDateTime = LODWORD(dateTime);
     ft.dwHighDateTime = HIDWORD(dateTime);
-    SHFormatDateTime(&ft, &dateTimeFlags, buf, BUF_SZ);
+    SHFormatDateTimeA(&ft, &dateTimeFlags, buf, BUF_SZ);
 
     return buf;
 }
@@ -112,25 +113,25 @@ string_t GetVolumeName(const string_t& path)
     UNREFERENCED_PARAMETER(r);
     assert(r != 0);
 
-    vol.resize(vol.find(_T('\0')));
+    vol.resize(vol.find(U('\0')));
     if (vol[vol.size() - 1] == '\\')
     {
-        vol[vol.size() - 1] = _T('\0');
+        vol[vol.size() - 1] = U('\0');
         vol.resize(vol.size() - 1);
     }
 
     return vol;
 }
 
-string_t AttrFlagToString(uint32_t attrFlag)
+std::string AttrFlagToString(uint32_t attrFlag)
 {
-    if (attrFlag == 0) return _T(""); // this standard attribute
+    if (attrFlag == 0) return ""; // this standard attribute
 
-    string_t res;
+    std::string res;
 
-    if ((attrFlag & ATTR_FLAG_COMPRESSED) > 0) res += _T(" COMPRESSED");
-    if ((attrFlag & ATTR_FLAG_SPARSED) > 0)    res += _T(" SPARSED");
-    if ((attrFlag & ATTR_FLAG_ENCRYPTED) > 0)  res += _T(" ENCRYPTED");
+    if ((attrFlag & ATTR_FLAG_COMPRESSED) > 0) res += " COMPRESSED";
+    if ((attrFlag & ATTR_FLAG_SPARSED) > 0)    res += " SPARSED";
+    if ((attrFlag & ATTR_FLAG_ENCRYPTED) > 0)  res += " ENCRYPTED";
 
     return res;
 }
