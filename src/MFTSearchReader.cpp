@@ -487,7 +487,7 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
     auto res = FLoader.LoadMFTRecord(MFTRef, mftRecBuf);
     if (res != TErrorCode::Success)
     {
-        logger.Error("LoadMFTRecord finished with error.");
+        logger.ErrorFmt("LoadMFTRecord finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
         return res;
     }
 
@@ -551,7 +551,7 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
     res = ParseMFTRecord(mftRecBuf, node, addToFileListPred/*parentIdx, level */ ); 
     if (res != TErrorCode::Success)
     {
-        logger.Error("ParseMFTRecord finished with error.");
+        logger.ErrorFmt("ParseMFTRecord finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
         return res;
     }
 
@@ -640,7 +640,7 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
         {
             // callback can be NULL
             if (callback) callback(ProgressCounter++); //call callback only for items from root directory
-            logger.InfoFmt("{:<25}  [{}]", wtos(std::wstring(item->Name(), item->FileAttr.FileNameLen)), toStringSepA(item->FileAttr.dup.FileSize));
+            logger.InfoFmt("{:<25}  [{}]", wtos(std::wstring(item->Name(), item->FileAttr.FileNameLen)), item->FileAttr.dup.FileSize);
         }
 
         //if (parentItem->FLevel == 1) 
@@ -659,7 +659,7 @@ static int32_t PrintV1Progress(int32_t progress)
     UNREFERENCED_PARAMETER(progress);
 
     //do nothing at the moment
-    //cout_t << progress << std::endl;
+    //std::cout << progress << std::endl;
     return 1; // not used at the moment
 }
 
@@ -667,58 +667,58 @@ void TMFTSearchReader::ReadDirsV1()
 {
     uint64_t rootDirSize{0};
 
-    std::wcout << _T("Reading volume: '") << getVolData().Name << "'" << std::endl << std::endl;
+    std::cout << "Reading volume: '" << wtos(getVolData().Name) << "'" << std::endl << std::endl;
 
-    Ticks::Start(_T("Loading time"));
+    Ticks::Start("Loading time");
     if (TErrorCode::Success != ReadDirectoryV1(0, nullptr, rootDirSize, PrintV1Progress))
     {
         throw std::runtime_error("ReadDirectoryV1 finished with error.");
     }
-    Ticks::Finish(_T("Loading time"));
+    Ticks::Finish("Loading time");
 
 
-    std::cout << std::endl << "Volume root dir size: " << toStringSepA(rootDirSize) << " bytes" << std::endl;
+    std::cout << std::endl << "Volume root dir size: " << rootDirSize << " bytes" << std::endl;
     std::cout << "Total Items Count: " << FFileList.TotalCount() << std::endl;
 
     FFileList.PrintLevelsStat();
 
-    SaveToFile(_T("ListMFTFile_SearchReader.log"));
+    SaveToFile("ListMFTFile_SearchReader.log");
 
     Ticks::PrintTime();
 }
 
-void TMFTSearchReader::SaveToFile(string_t fileName)
+void TMFTSearchReader::SaveToFile(const std::string& fileName)
 {
-    cout_t << "Converting to plain array... " << std::endl;
+    std::cout << "Converting to plain array... " << std::endl;
 
-    Ticks::Start(_T("Converting time"));
+    Ticks::Start("Converting time");
     THArray<string_t> arr;
     arr.SetCapacity(FFileList.TotalCount() + 1); // 1 is just in case
     FFileList.ToArray(arr);
-    Ticks::Finish(_T("Converting time"));
+    Ticks::Finish("Converting time");
 
-    cout_t << "Sorting... " << std::endl;
+    std::cout << "Sorting... " << std::endl;
 
-    Ticks::Start(_T("Sorting time"));
+    Ticks::Start("Sorting time");
     std::sort(/*std::execution::par,*/ arr.begin(), arr.end());
-    Ticks::Finish(_T("Sorting time"));
+    Ticks::Finish("Sorting time");
 
     //std::string filename = "ListMFTFile_SearchReader.log";
-    LogEngine::TFileStream ff(wtos(fileName));
+    LogEngine::TFileStream ff(fileName);
 
     string_t fendl;
-    BUILD_ENDL(fendl);
+    ADD_ENDL(fendl);
 
-    ff << _T("Total Items Count: ") << toStringSep<string_t, uint>(arr.Count()) << fendl;
+    ff << MFT::Format(U("Total Items Count: {:L}"), arr.Count()) << fendl;
 
-    cout_t << "Saving list of files to '" << fileName << "'..." << std::endl;
+    std::cout << "Saving list of files to '" << fileName << "'..." << std::endl;
 
-    Ticks::Start(_T("Saving time"));
+    Ticks::Start("Saving time");
     for (auto& item : arr)
     {
         ff << item << fendl;
     }
-    Ticks::Finish(_T("Saving time"));
+    Ticks::Finish("Saving time");
 
 }
 
@@ -736,7 +736,7 @@ TErrorCode TMFTSearchReaderV2::ReadDirectoryV2(MFT_REF parentMftRecID, uint32_t 
     auto res = FLoader.LoadMFTRecord(parentMftRecID, mftRecBuf);
     if (res != TErrorCode::Success)
     {
-        logger.Error("LoadMFTRecord finished with error.");
+        logger.ErrorFmt("LoadMFTRecord finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
         return res;
     }
 
@@ -792,9 +792,9 @@ void TMFTSearchReaderV2::ReadDirsV2()
 
     auto dirCount = std::count_if(FDirList.begin(), FDirList.end(), [](IFILE_NAME& a) { return a.IsDir(); });
 
-    std::cout << toStringSepA(FDirList.Count()) + " - total" << std::endl;
-    std::cout << toStringSepA(FDirList.Count() - dirCount) + " - files" << std::endl; // only files 
-    std::cout << toStringSepA(dirCount) + " - dirs" << std::endl; // only dirs 
+    std::cout << FDirList.Count() + " - total" << std::endl;
+    std::cout << FDirList.Count() - dirCount + " - files" << std::endl; // only files 
+    std::cout << dirCount + " - dirs" << std::endl; // only dirs 
 
     /* std::string filename = "ListMFTFile_sortedV2.log";
      LogEngine::TFileStream ff(filename);
