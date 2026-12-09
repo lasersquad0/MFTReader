@@ -7,29 +7,29 @@
 // also vol string can start from \\.\ followed by volume letter and then symbol ':', rest of the string is not checked and cut off
 string_t IRecordsLoader::NormalizeVolume(const string_t& vol)
 {
-    if (vol.starts_with(_T("\\\\.\\")))
+    if (vol.starts_with(U("\\\\.\\")))
     {
-        if (vol.size() == 4) return _T(""); // no default value, return "" as an error 
-        if (!std::isalpha(vol[4])) return _T(""); // indicates error, no default value 
-        if (vol.size() == 5) return vol + _T(':');
-        if (vol[5] != ':') return _T(""); // indicates error, no default value
+        if (vol.size() == 4) return U(""); // no default value, return "" as an error 
+        if (!std::isalpha(vol[4])) return U(""); // indicates error, no default value 
+        if (vol.size() == 5) return vol + U(':');
+        if (vol[5] != ':') return U(""); // indicates error, no default value
         return vol.substr(0, 6);
     }
     else
     {
-        if (vol.size() == 0) return _T(""); // indicates error, no default value
-        if (!std::isalpha(vol[0])) return _T(""); // indicates error, no default value 
-        if (vol.size() == 1) return string_t{ _T("\\\\.\\") } + vol[0] + _T(':'); // extract C, append ':'
-        if (vol[1] != ':') return _T(""); // indicates error, no default value
-        return string_t{ _T("\\\\.\\") } + vol[0] + vol[1]; // extract 'C:' from vol
+        if (vol.size() == 0) return U(""); // indicates error, no default value
+        if (!std::isalpha(vol[0])) return U(""); // indicates error, no default value 
+        if (vol.size() == 1) return string_t{ U("\\\\.\\") } + vol[0] + U(':'); // extract C, append ':'
+        if (vol[1] != ':') return U(""); // indicates error, no default value
+        return string_t{ U("\\\\.\\") } + vol[0] + vol[1]; // extract 'C:' from vol
     }
 }
 
 // translate c and c: into "c:\" 
 string_t IRecordsLoader::PreNormalize(const string_t& str)
 {
-    if (str.size() == 1 && std::isalpha(str[0])) return str + _T(":\\");
-    if (str.size() == 2 && std::isalpha(str[0]) && str[1] == ':') return str + _T("\\");
+    if (str.size() == 1 && std::isalpha(str[0])) return str + U(":\\");
+    if (str.size() == 2 && std::isalpha(str[0]) && str[1] == ':') return str + U("\\");
     return str;
 }
 
@@ -260,12 +260,14 @@ void TWinAPIRecordsLoader::Close()
 }
 
 
-// mftRec should be a buffer with volData.BytesPerMFTRec size
+// mftRecData should be a buffer with volData.BytesPerMFTRec size
 TErrorCode TWinAPIRecordsLoader::InternalLoadMFTRecord(MFT_REF mftRecRef, uint8_t* mftRecData, bool internalCall)
 {
     assert(IsOpened());
     assert(FVolumeData.hVolume != INVALID_HANDLE_VALUE);
     assert(mftRecRef.sId.low < FRecordsCount);
+    
+    if (!IsOpened()) return TErrorCode::IOError;
 
     NTFS_FILE_RECORD_INPUT_BUFFER nfrib{};
     nfrib.FileReferenceNumber.LowPart = mftRecRef.sId.low;
