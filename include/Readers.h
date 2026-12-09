@@ -16,12 +16,12 @@ private:
 protected:
 	IRecordsLoader& FLoader;
 	const VOLUME_DATA& getVolData() const { return FLoader.GetVolumeData(); }
-	ostream_t& FOut;
+	std::ostream& FOut;
 
 public:
-	TMFTBaseReader(IRecordsLoader& loader) : FAttrCurrIndex(0), FLoader(loader), FOut(cout_t) {};
+	TMFTBaseReader(IRecordsLoader& loader) : FAttrCurrIndex(0), FLoader(loader), FOut(std::cout) {};
 
-	ostream_t& Out(){ FOut << string_t(2, ' '); return FOut; }
+	std::ostream& Out(){ FOut << std::string(2, ' '); return FOut; }
 
 	TErrorCode FillAttrCollection(MFT_FILE_RECORD* mftRec, TAttrCollection& collection);
 	TErrorCode FillAttrCollection(MFT_FILE_RECORD* mftRec, uint32_t attrFilter, TAttrCollection& collection);
@@ -95,7 +95,7 @@ public:
 	//TErrorCode ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, ITEM_INFO& itemInfo);
 	TErrorCode CollectVolumeStat();
 	void ShowVolumeStat();
-	void SaveToFile(string_t fileName);
+	void SaveToFile(const std::string& fileName);
 
 };
 
@@ -109,7 +109,7 @@ public:
 
 	TErrorCode ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* parentItem, uint64_t& dirSize, ProgressCallbackPtr callback);
 	void ReadDirsV1();
-	void SaveToFile(string_t fileName);
+	void SaveToFile(const std::string& fileName);
 };
 
 class TMFTSearchReaderV2 : public TMFTBaseReader
