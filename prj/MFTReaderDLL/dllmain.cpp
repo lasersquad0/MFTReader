@@ -2,8 +2,6 @@
 
 #include "framework.h"
 
-//HMODULE THIS_DLL_HANDLE = nullptr;
-
 static void InitLogger()
 {
     try
@@ -13,7 +11,7 @@ static void InitLogger()
         // it is assumed that DLL is located in a folder where it is possible to create log file
         std::string exepath;
         exepath.resize(MAX_PATH);
-        DWORD res = GetModuleFileNameA(nullptr /*THIS_DLL_HANDLE*/, exepath.data(), (DWORD)exepath.size()); // retrieve path to current .exe file
+        DWORD res = GetModuleFileNameA(nullptr, exepath.data(), (DWORD)exepath.size()); // retrieve path to current .exe file
         UNREFERENCED_PARAMETER(res);
         assert(res > 0);
 
@@ -28,7 +26,7 @@ static void InitLogger()
         else // otherwise configure loggers in code 
         {            
             using namespace LogEngine;
-            auto& logger = GetLogger(MFT_LOGGER_NAME);
+            auto& logger = GetLogger(MFT::LOGGER_NAME);
             std::shared_ptr<FileLockSinkST> sink(new FileLockSinkST("filelocksink", exepath + "LogMFTReaderDLL.log"));
             logger.AddSink(sink);
            // logger.SetAsyncMode(true);
@@ -56,7 +54,7 @@ static void InitLogger()
 
 static void ShutDownLogger()
 {
-    auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+    auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
     logger.Info("LogEngine STOPPED");
     LogEngine::ShutdownLoggers();
 }
@@ -77,7 +75,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
             OutputDebugStringA(s.c_str());
     
             InitLogger();
-            auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+            auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
 
             OutputDebugStringA("After InitLogger.");
 
@@ -91,7 +89,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
             break;
         case DLL_PROCESS_DETACH:
         {
-            auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+            auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
             std::string s = "DLL_PROCESS_DETACH. hModule: " + std::to_string((uint64_t)hModule);
             OutputDebugStringA(s.c_str());
 
@@ -107,19 +105,19 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
     // catching various exceptions
     catch (std::runtime_error& ex)
     {
-        auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+        auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
         logger.ErrorFmt("MFTReaderDLL runtime_error. {}", ex.what());
         return 1;
     }
     catch (std::exception& ex)
     {
-        auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+        auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
         logger.ErrorFmt("MFTReaderDLL runtime_error. {}", ex.what());
         return 1;
     }
     catch (...)
     {
-        auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+        auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
         logger.Error("MFTReaderDLL runtime_error: UNKNOWN.");
 
         return 1;
