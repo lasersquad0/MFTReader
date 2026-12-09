@@ -22,14 +22,11 @@ constexpr uint32_t F_WIDTH = 22;
 const size_t MFT_LINE_LEN = 57;
 const size_t ATTR_LINE_LEN = MFT_LINE_LEN - 6;
 
-#define MFT_LOGGER_NAME "mftlog"
-#define MFT_LOGGER_NAME_FUNC "mftlogfunc"
+//#define MFT_LOGGER_NAME_FUNC "mftlogfunc"
 //#define MFT_LOGGER_NAME_LIST "mftlist"
+//#define GET_LOGGER_FUNC auto& logger = GetLoggerFunc()
 
 constexpr uint32_t DEFAULT_BYTES_PER_MFT_REC = 1024;
-
-#define GET_LOGGER auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME)
-#define GET_LOGGER_FUNC auto& logger = GetLoggerFunc()
 
 #define Diff2Ptr(ptr1, ptr2) ((ULONG)((uint8_t*)(ptr2) - (uint8_t*)(ptr1)))
 #define Add2Ptr(P, I)		 ((uint8_t*)(P) + (I))
@@ -59,6 +56,9 @@ constexpr uint32_t DEFAULT_BYTES_PER_MFT_REC = 1024;
 static const char* AttrTypeNames[ATTR_TYPE_CNT] ATTR_TYPE_NAMES;
 static const char* FileNameTypes[]{ "POSIX", "UNICODE", "DOS", "UNICODE_AND_DOS" };
 static const char* CollationRuleNames[]{ "BINARY",  "FILENAME", "UINT", "SID",  "SECURITY_HASH", "UINTS", "UNKNOWN"};
+
+
+#define GET_LOGGER auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME)
 
 struct IFILE_NAME
 {
@@ -274,22 +274,21 @@ public:
 
 };
 
-LogEngine::Logger& GetLoggerFunc();
-string_t FileDateToString(uint64_t dateTime);
+//LogEngine::Logger& GetLoggerFunc();
+std::string FileDateToString(uint64_t dateTime);
 std::string FormatFileAttributes(uint32_t a);
 MFTRecIndex StringToMFTRecID(const string_t& strMFTRecID);
 string_t GetVolumeName(const string_t& path);
-string_t AttrFlagToString(uint32_t attrFlag); 
+std::string AttrFlagToString(uint32_t attrFlag); 
 
 // removes all leading and trailing \n\t\r and space symbols from string
 //std::wstring TrimSPCRLF(std::wstring str);
 
-
 enum class TProgressResult
 {
-    OK,
-    ABORT,
-    PAUSE
+    OK,     // everything is ok, continue operation
+    ABORT,  // user has aborted the process. need to stop/abort current operation
+    PAUSE   // pause operation (call method progess() with the last parameter every 1 second until any other value than 2 returned)
 };
 
 class IProgress
@@ -300,49 +299,51 @@ public:
     virtual ~IProgress() {};
     virtual void Start(uint32_t p100) { FP100 = p100; };
     virtual void Finish() {};
-    /** Return values:
-    * 0 - user aborted the process. need to stop/abort current operation
-    * 1 - everything is ok, continue operation
-    * 2 - pause operation (call method progess() with the last parameter every 1 second until any other value than 2 returned)
-    */
-    virtual TProgressResult Progress(uint32_t prgrs, string_t data) { UNREFERENCED_PARAMETER(data); UNREFERENCED_PARAMETER(prgrs); return TProgressResult::OK; };
+    virtual TProgressResult Progress(uint32_t prgrs, std::string data) // does nothing here
+    { 
+        UNREFERENCED_PARAMETER(data); UNREFERENCED_PARAMETER(prgrs); 
+        return TProgressResult::OK;
+    };
 
 };
 
 /**
 * This class used for showing ONLY progress on the console
-* It shows one line without '\n' at the end and updates info on this line each time when progress() method is called
+* It shows one line without '\n' in the end and updates info on this line each time when progress() method is called
 */
 class ConsoleProgress : public IProgress
 {
 protected:
-    ostream_t& FCout;
+    std::ostream& FCout;
 public:
-    ConsoleProgress(ostream_t& console) : FCout(console) {}
+    ConsoleProgress(std::ostream& console) : FCout(console) {}
 
     void Start(uint32_t p100) override { IProgress::Start(p100); }
     void Finish() override 
     {
-        Progress(FP100, _T("DONE"));
+        Progress(FP100, "DONE");
         std::cout << std::endl << std::endl; 
     }
 
-    TProgressResult Progress(uint32_t prgrs, string_t data) override
+    TProgressResult Progress(uint32_t prgrs, std::string data) override
     {
-        const uint32_t LINE_LEN = 100; //100 symbols in console
+        const uint32_t LINE_LEN = 100; //100 console symbols by default
         const uint32_t FOR_FILE_NM = 20;
 
+        assert(FP100 > 0);
+        assert(prgrs <= FP100);
         uint32_t realProgress = prgrs * LINE_LEN / FP100;
         uint32_t figureProgress = prgrs * 100 / FP100;
 
         //string_t str(_T(''\033[32m'));
-        string_t str;
+        std::string str;
         str.reserve(LINE_LEN);
-        str.append(realProgress, L'\u2588');
-        str.append(abs((int32_t)LINE_LEN - (int32_t)str.size()), L'\u2591');
+        str.append(realProgress, '='); //U('\u2588'));
+        assert(LINE_LEN >= str.size());
+        str.append(abs((int32_t)LINE_LEN - (int32_t)str.size()), '-'); //U('\u2591'));
         //str.append(_T("\033[0m"));
 
-        cout_t << _T("\r ") << str << std::format(_T(" {}% ({:.{}}){:<{}}"), figureProgress, data, FOR_FILE_NM, _T(""), (FOR_FILE_NM > data.size() ? FOR_FILE_NM - data.size() : 0));
+        FCout << "\r " << str << std::format(" {}% ({:.{}}){:<{}}", figureProgress, data, FOR_FILE_NM, "", (FOR_FILE_NM > data.size() ? FOR_FILE_NM - data.size() : 0));
 
         return TProgressResult::OK;  // not used at the moment
     }
