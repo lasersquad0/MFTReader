@@ -12,13 +12,13 @@ protected:
 public:
     static void SetUpTestCase()
     {
-        LogEngine::Logger& logger = LogEngine::GetFileLoggerST(MFT_LOGGER_NAME, MFT_TESTS_LOG_FILE);
+        LogEngine::Logger& logger = LogEngine::GetFileLoggerST(MFT::LOGGER_NAME, MFT_TESTS_LOG_FILE);
         logger.SetLogLevel(LogEngine::llInfo);
         //logger.Debug("MFTImgFileParserParamTest START");
     }
     static void TearDownTestCase()
     {
-        LogEngine::Logger& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+        LogEngine::Logger& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
         logger.Debug(FName + " FINISH");
         LogEngine::ShutdownLoggers();
     }
@@ -28,7 +28,7 @@ public:
         auto& param = GetParam();
         if (FCache.IndexOf(param) == -1)
         {
-            auto& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+            auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
             std::string str = wtos(param);
             logger.DebugFmt("{} START ('{}')", FName, str);
             FCache.AddValue(param);
