@@ -31,6 +31,7 @@ Some attrs may not present in MFT Rec. e.g. BITMAP is not created for empty dire
 #include <guiddef.h>
 #include <cstdint>
 #include <format>
+#include "MFT.h"
 
 // mask to remove sequence number of MFT_REF
 //#define MFT_REF_MASK 0x0000FFFFFFFFFFFF
@@ -65,17 +66,27 @@ struct MFT_REF
 
     std::string toString() const
     {
-        return std::format("s:{}, h:{} l:{}", sId.seq, sId.high, sId.low);
+        return MFT::Format("s:{:L}, h:{:L} l:{:L}", sId.seq, sId.high, sId.low);
     }
 
     std::string toHexString() const
     {
-        return std::format("s:{:#x} h:{:#x} l:{:#x} ({})", sId.seq, sId.high, sId.low, sId.low);
+        return MFT::Format("s:{:#x} h:{:#x} l:{:#x} ({:L})", sId.seq, sId.high, sId.low, sId.low);
+    }
+
+    string_t toHexTString() const
+    {
+        return MFT::Format(U("s:{:#x} h:{:#x} l:{:#x} ({:L})"), sId.seq, sId.high, sId.low, sId.low);
     }
 
     static std::string toHexString(MFTRecIndex indexMFTRec)
     {
-        return std::format("{0:#x} ({0})", indexMFTRec);
+        return MFT::Format("{0:#x} ({0:L})", indexMFTRec);
+    }
+
+    static string_t toHexTString(MFTRecIndex indexMFTRec)
+    {
+        return MFT::Format(U("{0:#x} ({0:L})"), indexMFTRec);
     }
 
     operator std::string() const 
