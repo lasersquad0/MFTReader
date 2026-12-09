@@ -298,10 +298,10 @@ void TMFTBaseReader::GetFileListFromNode(INDEX_HDR* ihdr, TLCNRecs& lcns, TFileL
 
         NTFS_DE* de = (NTFS_DE*)Add2Ptr(ihdr, off); // NTFS_DE it is a "header" above File Name attribute, covers each file name attribute item
 
-        logger.DebugFmt("Dir Entry Ref to MFT Rec: {0} ({0:#x})", de->RecRef.Id);
+        logger.DebugFmt("Dir Entry Ref to MFT Rec: {0:L} ({0:#x})", de->RecRef.Id);
         logger.DebugFmt("Dir Entry Flags: {} ({})", de->flags == NTFS_IE_HAS_SUBNODES ? "HAS SUBNODES" : de->flags == NTFS_IE_LAST ? "LAST" : de->flags == 0 ? "OTHER" : "UNKNOWN", de->flags);
-        logger.DebugFmt("Dir Entry Size: {}", de->size);
-        logger.DebugFmt("Dir Entry Key_size: {}", de->key_size);
+        logger.DebugFmt("Dir Entry Size: {:L}", de->size);
+        logger.DebugFmt("Dir Entry Key_size: {:L}", de->key_size);
 
         assert(de->size >= de->key_size + sizeof(NTFS_DE));
 
@@ -879,7 +879,7 @@ TErrorCode TMFTBaseReader::GetFileListFromMFTRec(MFT_FILE_RECORD* mftRec, TFileL
     auto res = FillAttrCollection(mftRec, MakeAttrBitmask(ATTR_BITMAP) | MakeAttrBitmask(ATTR_ALLOC) | MakeAttrBitmask(ATTR_ROOT), collection);
     if (res != TErrorCode::Success)
     {
-        logger.Error("[GetFileListFromMFTRec] FillAttrCollection finished with error!");
+        logger.ErrorFmt("[GetFileListFromMFTRec] FillAttrCollection finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
         return res; // error
     }
 
@@ -901,7 +901,7 @@ TErrorCode TMFTBaseReader::GetFileListFromMFTRec(TAttrCollection& collection, TF
         res = ParseBitmap(abmp[0], node.Bitmap);
         if (res != TErrorCode::Success) // copy bitmap into TBitField class for easier access
         {
-            logger.Error("[GetFileListFromMFTRec] ParseBitmap finished with error.");
+            logger.ErrorFmt("[GetFileListFromMFTRec] ParseBitmap finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
             return res;
         }
     }
@@ -920,7 +920,7 @@ TErrorCode TMFTBaseReader::GetFileListFromMFTRec(TAttrCollection& collection, TF
         res = DecodeDataRuns(alloc, node.DataRuns);
         if (res != TErrorCode::Success)
         {
-            logger.Error("[GetFileListFromMFTRec] DecodeDataRuns for ATTR_ALLOC finished with error.");
+            logger.ErrorFmt("[GetFileListFromMFTRec] DecodeDataRuns for ATTR_ALLOC finished with error:{}.", ErrorCodeNames[(uint8_t)res]);
             return res; // fail to decode data runs is a critical error, return immediately with error
         }
 
@@ -963,7 +963,7 @@ TErrorCode TMFTBaseReader::GetFileListFromMFTRec(TAttrCollection& collection, TF
     res = ProcessAllocDataRuns(node, [&lcns](uint8_t* dataBuf, uint64_t VCN, uint64_t LCN) { lcns.AddRec(dataBuf, VCN, LCN); });
     if (res != TErrorCode::Success)
     {
-        logger.Error("[GetFileListFromMFTRec] ProcessAllocDataRuns finished with error.");
+        logger.ErrorFmt("[GetFileListFromMFTRec] ProcessAllocDataRuns finished with error:{}.", ErrorCodeNames[(uint8_t)res]);
         return res; // fail to process data runs this is critical error, return immediately with error
     }
 
@@ -1086,7 +1086,7 @@ expected_uint32 TMFTBaseReader::MFTRecIdByPath(const ci_string& path) // ci_stri
     if(toupper(path[0]) != toupper(getVolData().Name[0])) return std::unexpected(TErrorCode::InvalidArgument);
 
     std::vector<ci_string> arr;
-    StringToArray(path, arr, ci_string(_T("\\/")));
+    StringToArray(path, arr, ci_string(U("\\/")));
     
     if (arr.size() == 0) 
         return std::unexpected(TErrorCode::InvalidArgument);
@@ -1103,7 +1103,7 @@ expected_uint32 TMFTBaseReader::MFTRecIdByPath(const ci_string& path) // ci_stri
         if (res != TErrorCode::Success)
         {
             GET_LOGGER;
-            logger.Error("LoadMFTRecord finished with error.");
+            logger.ErrorFmt("LoadMFTRecord finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
             return std::unexpected(res);
         }
 
@@ -1113,7 +1113,7 @@ expected_uint32 TMFTBaseReader::MFTRecIdByPath(const ci_string& path) // ci_stri
         if (res != TErrorCode::Success)
         {
             GET_LOGGER;
-            logger.Error("GetFileListFromMFTRec finished with error.");
+            logger.ErrorFmt("GetFileListFromMFTRec finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
             return std::unexpected(res);
         }
 
@@ -1140,13 +1140,13 @@ TErrorCode TMFTBaseReader::PrintMFTRecord(MFT_REF mftRecRef)
 {
     uint8_t* mftRecBuf = (uint8_t*)alloca(getVolData().BytesPerMFTRec);
 
-    // LoadMFTRecord check that returned mftRecBuf contains requested MFT record ID
+    // LoadMFTRecord checks that returned mftRecBuf contains requested MFT record ID
     // If non-existing record is requested then error code MFTRecordNotInUse returned
     auto res = FLoader.LoadMFTRecord(mftRecRef, mftRecBuf);
     if (res != TErrorCode::Success)
     {
         GET_LOGGER;
-        logger.Error("LoadMFTRecord finished with error.");
+        logger.ErrorFmt("LoadMFTRecord finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
         return res;
     }
     else
@@ -1211,54 +1211,54 @@ TErrorCode TMFTBaseReader::PrintMFTHeader(MFT_FILE_RECORD* mftRec)
     assert((mftRec->Flags & MFT_FLAG_IN_USE) > 0);
     assert(mftRec->FirstAttrOffset < mftRec->AllocFileRecSize);
 
-    string_t str = std::format(_T("MFT Record ID: {0:#x} ({0})"), mftRec->IndexMFTRec);
+    std::string str = std::format("MFT Record ID: {0:#x} (#{0})", mftRec->IndexMFTRec);
     size_t spacesL = (MFT_LINE_LEN - str.size()) / 2;
     size_t spacesR = MFT_LINE_LEN - str.size() - spacesL;
-    string_t line = _T("+");
+    std::string line = "+";
     line.append(MFT_LINE_LEN - 2, '-');
     line.append(1, '+');
 
     // 4 lines below should be printed into FOut, not into Out()
     FOut << std::endl << line << std::endl;
-    FOut << std::format(_T("{:<{}}{}{:>{}}"), _T("|"), spacesL, str, _T("|"), spacesR) << std::endl;
+    FOut << std::format("{:<{}}{}{:>{}}", "|", spacesL, str, "|", spacesR) << std::endl;
     FOut << line << std::endl;
     FOut << std::endl;
 
-    Out() << std::format(_T("{:<{}}:'{}'"), _T("MFT Rec Signature"), F_WIDTH, convert_string<char_t>(std::string((char*)mftRec->RecHeader.Signature, 4))) << std::endl;
+    Out() << std::format("{:<{}}:'{}'", "MFT Rec Signature", F_WIDTH, std::string((char*)mftRec->RecHeader.Signature, 4)) << std::endl;
 
     switch (mftRec->Flags)
     {
-    case MFT_FLAG_IN_USE: Out() << std::left << std::setw(F_WIDTH) << _T("MFT Rec Type") << _T(":'IN USE'") << std::endl; break;
-    case MFT_FLAG_IS_DIRECTORY: Out() << std::left << std::setw(F_WIDTH) << _T("(!) MFT Rec Type") << _T(": DELETED Directory - unusual case") << std::endl; break;
-    case MFT_FLAG_IN_USE | MFT_FLAG_IS_DIRECTORY: Out() << std::format(_T("{:<{}}:{} {:#x}"), _T("MFT Rec Type"), F_WIDTH, _T("'IN USE DIRECTORY'"), (uint16_t)mftRec->Flags) << std::endl; break;
+    case MFT_FLAG_IN_USE: Out() << std::format("{:<{}}:'IN USE'", "MFT Rec Type", F_WIDTH) << std::endl; break;
+    case MFT_FLAG_IS_DIRECTORY: Out() << std::format("{:<{}}: DELETED Directory - unusual case", "(!) MFT Rec Type", F_WIDTH) << std::endl; break;
+    case MFT_FLAG_IN_USE | MFT_FLAG_IS_DIRECTORY: Out() << std::format("{:<{}}:'IN USE DIRECTORY' {:#x}", "MFT Rec Type", F_WIDTH, (uint16_t)mftRec->Flags) << std::endl; break;
     default:
-        Out() << std::format(_T("{:<{}}: {} {:#x}"), _T("MFT Rec Type"), F_WIDTH, _T("UNKNOWN"), (uint16_t)mftRec->Flags) << std::endl;
+        Out() << std::format("{:<{}}: {} {:#x}", "MFT Rec Type", F_WIDTH, "UNKNOWN", (uint16_t)mftRec->Flags) << std::endl;
     }
 
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Rec ID") << _T(": ") << convert_string<char_t>(MFT_REF::toHexString(mftRec->IndexMFTRec)) << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Rec Sequence") << _T(": ") << mftRec->SeqNum << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Log Seq Number") << _T(": ") << mftRec->RecHeader.LogFileSeqNum << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Parent Rec ID") << _T(": ") << convert_string<char_t>(mftRec->ParentFileRec.toHexString()) << (mftRec->ParentFileRec.Id > 0 ? _T(" CHILD") : _T(" BASE")) << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Hard Links Count") << _T(": ") << mftRec->HardLinksCnt << (mftRec->ParentFileRec.Id > 0 ? " (may be inaccurate for child records)" : "") << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Next Attr ID") << _T(": ") << mftRec->NextAttrID << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Rec Size") << _T(": ") << mftRec->FileRecSize << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("MFT Allocated Size") << _T(": ") << mftRec->AllocFileRecSize << std::endl;
+    Out() << std::format("{:<{}}: {}", "MFT Rec ID", F_WIDTH, MFT_REF::toHexString(mftRec->IndexMFTRec)) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "MFT Rec Sequence", F_WIDTH, mftRec->SeqNum) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "MFT Log Seq Number", F_WIDTH, mftRec->RecHeader.LogFileSeqNum) << std::endl;
+    Out() << std::format("{:<{}}: {} {}", "MFT Parent Rec ID", F_WIDTH, mftRec->ParentFileRec.toHexString(), (mftRec->ParentFileRec.Id > 0 ? "CHILD" : "BASE")) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L} {}", "MFT Hard Links Count", F_WIDTH, mftRec->HardLinksCnt, (mftRec->ParentFileRec.Id > 0 ? "(may be inaccurate for child records)" : "")) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "MFT Next Attr ID", F_WIDTH, mftRec->NextAttrID) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "MFT Rec Size", F_WIDTH, mftRec->FileRecSize) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "MFT Allocated Size", F_WIDTH, mftRec->AllocFileRecSize) << std::endl;
 
     return TErrorCode::Success;
 }
 
 TErrorCode TMFTBaseReader::PrintMFTFooter(MFT_FILE_RECORD* mftRec)
 {
-    string_t str = std::format(_T("END of MFT Record ID: {0:#x} (#{0})"), mftRec->IndexMFTRec);
+    std::string str = std::format("END of MFT Record ID: {0:#x} (#{0})", mftRec->IndexMFTRec);
     size_t spacesL = (MFT_LINE_LEN - str.size()) / 2;
     size_t spacesR = MFT_LINE_LEN - str.size() - spacesL;
-    string_t line = _T("+");
+    std::string line = "+";
     line.append(MFT_LINE_LEN - 2, '-');
     line.append(1, '+');
 
     // 4 lines below should be printed into FOut, not into Out()
     FOut << std::endl << line << std::endl;
-    FOut << std::format(_T("{:<{}}{}{:>{}}"), _T("|"), spacesL, str, _T("|"), spacesR) << std::endl;
+    FOut << std::format("{:<{}}{}{:>{}}", "|", spacesL, str, "|", spacesR) << std::endl;
     FOut << line << std::endl;
     FOut << std::endl;
 
@@ -1269,47 +1269,48 @@ TErrorCode TMFTBaseReader::PrintAttrHeader(MFT_ATTR_HEADER* attr, MFTRecIndex mf
 {
     assert(attr->AttrSize > 0);
 
-    string_t str1 = std::format(_T(" Attribute {} ({:#x}) "), convert_string<char_t>(AttrName(attr->AttrType)), (uint32_t)attr->AttrType);
-    string_t str2 = std::format(_T("#{} "), FAttrCurrIndex);
+    std::string str1 = std::format(" Attribute {} ({:#x}) ", AttrName(attr->AttrType), (uint32_t)attr->AttrType);
+    std::string str2 = std::format("#{} ", FAttrCurrIndex);
     size_t spacesL = (ATTR_LINE_LEN - str1.size() - str2.size()) / 2;
     size_t spacesR = ATTR_LINE_LEN - str1.size() - str2.size() - spacesL;
-    string_t strL(spacesL, '-');
-    string_t strR(spacesR, '-');
+    std::string strL(spacesL, '-');
+    std::string strR(spacesR, '-');
 
     Out() << std::endl;
     Out() << str2 << strL << str1 << strR << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Attr location:") << convert_string<char_t>(MFT_REF::toHexString(mftRecID)) << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Residence:") << (attr->NonResidentFlag == ATTR_FLAG_NONRESIDENT ? _T("NON - RESIDENT") : _T("RESIDENT")) << std::endl;
-    Out() << std::format(_T("{:<{}}{} {:#x}"), _T("Type:"), F_WIDTH, convert_string<char_t>(AttrName(attr->AttrType)), (uint32_t)attr->AttrType) << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Attr ID:") << attr->AttrID << std::endl;
+    
+    Out() << MFT::Format("{:<{}}: {}", "Attr location", F_WIDTH, MFT_REF::toHexString(mftRecID)) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Residence", F_WIDTH, (attr->NonResidentFlag == ATTR_FLAG_NONRESIDENT ? "NON - RESIDENT" : "RESIDENT")) << std::endl;
+    Out() << MFT::Format("{:<{}}: {} {:#x}", "Type", F_WIDTH, AttrName(attr->AttrType), (uint32_t)attr->AttrType) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Attr ID", F_WIDTH, attr->AttrID) << std::endl;
 
     std::wstring nameOfAttrW = STREAM_NONAME_W;
     if (attr->AttrNameSize > 0) // if attr has a name - show it
     {
         nameOfAttrW.assign(GetAttrName(attr, AttrNameOffset), attr->AttrNameSize);
-        Out() << std::format(_T("{:<{}}'{}'"), _T("Attr Name:"), F_WIDTH, convert_string<char_t>(nameOfAttrW)) << std::endl;
+        Out() << MFT::Format("{:<{}}:'{}'", "Attr Name", F_WIDTH, wtos(nameOfAttrW)) << std::endl;
     }
 
     //Out() << std::left << std::setw(F_WIDTH) << _T("Attr Size:")  << attr->AttrSize << std::endl;
-    Out() << std::format(_T("{:<{}}{} {}"), _T("Flags:"), F_WIDTH, attr->Flags, convert_string<char_t>(AttrFlagToString(attr->Flags))) << std::endl;
+    Out() << MFT::Format("{:<{}}: {} {}", "Flags", F_WIDTH, attr->Flags, AttrFlagToString(attr->Flags)) << std::endl;
 
     if (attr->NonResidentFlag == ATTR_FLAG_RESIDENT) // attribute is RESident
     {
-        Out() << std::left << std::setw(F_WIDTH) << _T("Indexed:") << attr->res.IndexedFlag << std::endl;
+        Out() << MFT::Format("{:<{}}: {}", "Indexed", F_WIDTH, attr->res.IndexedFlag) << std::endl;
         assert(attr->res.DataSize + attr->res.DataOffset <= attr->AttrSize);
     }
     else
     {
-        Out() << std::left << std::setw(F_WIDTH) << _T("StartVCN:") << toStringSep<string_t>(attr->nonres.StartVCN) << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("LastVCN:") << toStringSep(attr->nonres.LastVCN) << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("RealSize:") << toStringSep(attr->nonres.RealSize) << _T(" bytes") << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("StreamSize:") << toStringSep(attr->nonres.StreamSize) << _T(" bytes") << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("Allocated Size:") << toStringSep(attr->nonres.AllocatedSize) << _T(" bytes") << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L}", "StartVCN", F_WIDTH, attr->nonres.StartVCN) << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L}", "LastVCN", F_WIDTH, attr->nonres.LastVCN) << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L} bytes", "RealSize", F_WIDTH, attr->nonres.RealSize) << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L} bytes", "StreamSize", F_WIDTH, attr->nonres.StreamSize) << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L} bytes", "Allocated Size", F_WIDTH, attr->nonres.AllocatedSize) << std::endl;
 
         if (attr->nonres.CompressionUnitSize > 0) // for compressed files
         {
-            Out() << std::left << std::setw(F_WIDTH) << _T("Compressed Unit Size:") << toStringSep(2 << attr->nonres.CompressionUnitSize) << _T(" clusters") << std::endl;
-            Out() << std::left << std::setw(F_WIDTH) << _T("Compressed Size:") << toStringSep(attr->nonres.CompressedSize) << _T(" bytes (multiple of the cluster size)") << std::endl;
+            Out() << MFT::Format("{:<{}}: {:L} clusters", "Compressed Unit Size", F_WIDTH, 2 << attr->nonres.CompressionUnitSize) << std::endl;
+            Out() << MFT::Format("{:<{}}: {:L} bytes (multiple of the cluster size)", "Compressed Size", F_WIDTH, attr->nonres.CompressedSize) << std::endl;
         }
     }
 
@@ -1338,19 +1339,19 @@ TErrorCode TMFTBaseReader::PrintSTDInfo(TAttrCollection& collection)
 
     CH_ERR(PrintAttrHeader(attr, collection.GetLoc(attr)));
 
-    Out() << std::format(_T("{:<{}}{}"), _T("Created:"), F_WIDTH, FileDateToString(stdInfo->CreateTime)) << std::endl;
-    Out() << std::format(_T("{:<{}}{}"), _T("Modified:"), F_WIDTH, FileDateToString(stdInfo->ModifyTime)) << std::endl;
-    Out() << std::format(_T("{:<{}}{}"), _T("MFT Changed:"), F_WIDTH, FileDateToString(stdInfo->ModifyAttrTime)) << std::endl;
-    Out() << std::format(_T("{:<{}}{}"), _T("Last Access:"), F_WIDTH, FileDateToString(stdInfo->LastAccessTime)) << std::endl;
+    Out() << std::format("{:<{}}: {}", "Created", F_WIDTH, FileDateToString(stdInfo->CreateTime)) << std::endl;
+    Out() << std::format("{:<{}}: {}", "Modified", F_WIDTH, FileDateToString(stdInfo->ModifyTime)) << std::endl;
+    Out() << std::format("{:<{}}: {}", "MFT Changed", F_WIDTH, FileDateToString(stdInfo->ModifyAttrTime)) << std::endl;
+    Out() << std::format("{:<{}}: {}", "Last Access", F_WIDTH, FileDateToString(stdInfo->LastAccessTime)) << std::endl;
 
-    Out() << std::format(_T("{:<{}}{:#x} {}"), _T("DOS Attrib:"), F_WIDTH, stdInfo->FileAttrib, convert_string<char_t>(FormatFileAttributes(stdInfo->FileAttrib))) << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Version Number:") << stdInfo->VersionNum << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Max Version num:") << stdInfo->max_ver_num << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Class Id:") << stdInfo->class_id << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Owner Id:") << stdInfo->owner_id << std::endl;
-    Out() << std::format(_T("{:<{}}{:#x}"), _T("USN:"), F_WIDTH, stdInfo->usn) << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Security ID:") << stdInfo->security_id << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Quota Charged:") << stdInfo->quota_charged << std::endl;
+    Out() << std::format("{:<{}}: {:#x} {}", "DOS Attrib", F_WIDTH, stdInfo->FileAttrib, FormatFileAttributes(stdInfo->FileAttrib)) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Version Number", F_WIDTH, stdInfo->VersionNum) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Max Version num",F_WIDTH, stdInfo->max_ver_num) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Class Id", F_WIDTH, stdInfo->class_id) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Owner Id", F_WIDTH, stdInfo->owner_id) << std::endl;
+    Out() << std::format("{:<{}}: {:#x}", "USN", F_WIDTH, stdInfo->usn) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Security ID", F_WIDTH, stdInfo->security_id) << std::endl;
+    Out() << MFT::Format("{:<{}}: {}", "Quota Charged", F_WIDTH, stdInfo->quota_charged) << std::endl;
 
     FAttrCurrIndex++;
 
@@ -1379,14 +1380,14 @@ TErrorCode TMFTBaseReader::PrintFileNames(TAttrCollection& collection)
 
         CH_ERR(PrintAttrHeader(attr, collection.GetLoc(attr)));
         FAttrCurrIndex++;
-        Out() << std::format(_T("{:<{}}'{}'"), _T("File Name:"), F_WIDTH, convert_string<char_t>(name)) << std::endl;
-        Out() << std::format(_T("{:<{}}'{}' {:#x}"), _T("Name Type:"), F_WIDTH, convert_string< char_t>(FileNameTypes[fname->NameType]), fname->NameType) << std::endl;
-        Out() << std::format(_T("{:<{}}{:#x} {}"), _T("DOS Attrib:"), F_WIDTH, fname->dup.FileAttrib, convert_string<char_t>(FormatFileAttributes(fname->dup.FileAttrib))) << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("Parent Rec ID:") << convert_string<char_t>(fname->ParentDir.toHexString()) << std::endl;
-        Out() << std::format(_T("{:<{}}{}"), _T("Created:"), F_WIDTH, FileDateToString(fname->dup.CreateTime)) << std::endl;
-        Out() << std::format(_T("{:<{}}{}"), _T("Modified:"), F_WIDTH, FileDateToString(fname->dup.ModifyTime)) << std::endl;
-        Out() << std::format(_T("{:<{}}{}"), _T("MFT Changed:"), F_WIDTH, FileDateToString(fname->dup.ModifyAttrTime)) << std::endl;
-        Out() << std::format(_T("{:<{}}{}"), _T("Last Access:"), F_WIDTH, FileDateToString(fname->dup.LastAccessTime)) << std::endl;
+        Out() << std::format("{:<{}}:'{}'", "File Name", F_WIDTH, wtos(name)) << std::endl;
+        Out() << std::format("{:<{}}:'{}' {:#x}", "Name Type", F_WIDTH, (FileNameTypes[fname->NameType]), fname->NameType) << std::endl;
+        Out() << std::format("{:<{}}: {:#x} {}", "DOS Attrib", F_WIDTH, fname->dup.FileAttrib, FormatFileAttributes(fname->dup.FileAttrib)) << std::endl;
+        Out() << std::format("{:<{}}: {}", "Parent Rec ID", F_WIDTH, fname->ParentDir.toHexString()) << std::endl;
+        Out() << std::format("{:<{}}: {}", "Created", F_WIDTH, FileDateToString(fname->dup.CreateTime)) << std::endl;
+        Out() << std::format("{:<{}}: {}", "Modified", F_WIDTH, FileDateToString(fname->dup.ModifyTime)) << std::endl;
+        Out() << std::format("{:<{}}: {}", "MFT Changed", F_WIDTH, FileDateToString(fname->dup.ModifyAttrTime)) << std::endl;
+        Out() << std::format("{:<{}}: {}", "Last Access", F_WIDTH, FileDateToString(fname->dup.LastAccessTime)) << std::endl;
 
         //FileSize in MFT record contains 0 while FileSize in directory index contain read file size. This is done for optimization purposes.
         //Out() << std::left << std::setw(F_WIDTH) << _T("File Size:") << fname->dup.FileSize << std::endl;
@@ -1397,11 +1398,11 @@ TErrorCode TMFTBaseReader::PrintFileNames(TAttrCollection& collection)
 
 TErrorCode TMFTBaseReader::PrintDirectory(TAttrCollection& collection)
 { 
-    string_t str = _T(" DIRECTORY FILE LIST ");
+    std::string str = " DIRECTORY FILE LIST ";
     size_t spacesL = (ATTR_LINE_LEN - str.size()) / 2;
     size_t spacesR = ATTR_LINE_LEN - str.size() - spacesL;
-    string_t strL(spacesL, '-');
-    string_t strR(spacesR, '-');
+    std::string strL(spacesL, '-');
+    std::string strR(spacesR, '-');
 
     Out() << std::endl;
     Out() << strL << str << strR << std::endl;
@@ -1412,12 +1413,12 @@ TErrorCode TMFTBaseReader::PrintDirectory(TAttrCollection& collection)
     for (auto& item : fileList)
     {
         if(item.IsDir())
-            Out() << _T("[") << item.ciName.c_str() << _T("]") << std::endl;
+            Out() << "[" << wtos(item.ciName) << "]" << std::endl;
         else
-            Out() << item.ciName.c_str() << std::endl;
+            Out() << wtos(item.ciName) << std::endl;
     }
 
-    str = _T(" END OF DIR FILE LIST ");
+    str = " END OF DIR FILE LIST ";
     spacesL = (ATTR_LINE_LEN - str.size()) / 2;
     spacesR = ATTR_LINE_LEN - str.size() - spacesL;
     strL.assign(spacesL, '-');
@@ -1455,7 +1456,7 @@ TErrorCode TMFTBaseReader::PrintObjectID(TAttrCollection& collection)
         return TErrorCode::CorruptedData;
         //logger.Error("Error. ATTR_OBJECT_ID. StringFromGUID2 has failed 1.");
 
-    Out() << std::left << std::setw(F_WIDTH) << _T("Object ID:") << convert_string<char_t>(buf) << std::endl;
+    Out() << std::format("{:<{}}: {}", "Object ID:", F_WIDTH, wtos(buf)) << std::endl;
 
     if (attr->AttrSize > 16) //0x10
     {
@@ -1463,7 +1464,7 @@ TErrorCode TMFTBaseReader::PrintObjectID(TAttrCollection& collection)
             return TErrorCode::CorruptedData;
             //logger.Error("Error. ATTR_OBJECT_ID. StringFromGUID2 has failed 2.");
         
-        Out() << std::left << std::setw(F_WIDTH) << _T("Birth Volume ID:") << convert_string<char_t>(buf) << std::endl;
+        Out() << std::format("{:<{}}: {}", "Birth Volume ID", F_WIDTH, wtos(buf)) << std::endl;
 
         if (attr->AttrSize > 32) //0x20
         {
@@ -1471,14 +1472,14 @@ TErrorCode TMFTBaseReader::PrintObjectID(TAttrCollection& collection)
                 return TErrorCode::CorruptedData;
                 //logger.Error("Error. ATTR_OBJECT_ID. StringFromGUID2 has failed 3.");
             
-            Out() << std::left << std::setw(F_WIDTH) << _T("Birth Object ID:") << convert_string<char_t>(buf) << std::endl;
+            Out() <<std::format("{:<{}}: {}", "Birth Object ID", F_WIDTH, wtos(buf)) << std::endl;
 
             if (attr->AttrSize > 48) //0x30
             {
                 if (!StringFromGUID2(objID->DomainId, buf.data(), BUF_SZ))
                     return TErrorCode::CorruptedData;
                     //logger.Error("Error. ATTR_OBJECT_ID. StringFromGUID2 has failed 4.");
-                Out() << std::left << std::setw(F_WIDTH) << _T("Domain ID:") << convert_string<char_t>(buf) << std::endl;
+                Out() << std::format("{:<{}}: {}", "Domain ID", F_WIDTH, wtos(buf)) << std::endl;
             }
         }
     }
@@ -1505,7 +1506,7 @@ TErrorCode TMFTBaseReader::PrintLabel(TAttrCollection& collection)
     CH_ERR(PrintAttrHeader(attr, collection.GetLoc(attr)));
 
     std::wstring label((wchar_t*)Add2Ptr(attr, attr->res.DataOffset), attr->res.DataSize / sizeof(wchar_t));
-    Out() << std::format(_T("{:<{}} '{}'"), _T("Label:"), F_WIDTH, convert_string<char_t>(label)) << std::endl;
+    Out() << std::format("{:<{}}:'{}'", "Label", F_WIDTH, wtos(label)) << std::endl;
     FAttrCurrIndex++;
 
     return TErrorCode::Success;
@@ -1529,9 +1530,9 @@ TErrorCode TMFTBaseReader::PrintVolumeInfo(TAttrCollection& collection)
 
     auto volInfo = (VOLUME_INFO*)Add2Ptr(attr, attr->res.DataOffset);
     
-    Out() << std::left << std::setw(F_WIDTH) << _T("Volume Major Ver:") << volInfo->MajorVer << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Volume Minor Ver:") << volInfo->MinorVer << std::endl;
-    Out() << std::left << std::setw(F_WIDTH) << _T("Volume Flags:")     << volInfo->Flags    << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Volume Major Ver", F_WIDTH, volInfo->MajorVer) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Volume Minor Ver", F_WIDTH, volInfo->MinorVer) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Volume Flags", F_WIDTH, volInfo->Flags) << std::endl;
     FAttrCurrIndex++;
 
     return TErrorCode::Success;
@@ -1561,11 +1562,11 @@ TErrorCode TMFTBaseReader::PrintDataInfo(TAttrCollection& collection)
         uint64_t totalClusters = 0;
         for (auto& rli : dataRuns) totalClusters += rli.len;
 
-        Out() << std::left << std::setw(F_WIDTH) << _T("Data Runs Count:") << dataRuns.Count() << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("Total Clusters Used:") << totalClusters << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L}", "Data Runs Count", F_WIDTH, dataRuns.Count()) << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L}", "Total Clusters Used", F_WIDTH, totalClusters) << std::endl;
 
         Out() << std::endl;
-        Out() << _T("Data Runs List:") << std::endl;
+        Out() << "Data Runs List:" << std::endl;
 
         uint32_t clusterDigits = (uint32_t)(log10(totalClusters) + 1 + 1); // extra +1 for space after : (see below)
         uint32_t drDigits = (uint32_t)(log10(dataRuns.Count()) + 1);
@@ -1574,12 +1575,12 @@ TErrorCode TMFTBaseReader::PrintDataInfo(TAttrCollection& collection)
         for (uint32_t i = 0; i < dataRuns.Count();++i)
         {
             rli = dataRuns[i];
-            Out() << std::format(_T("#{:<{}} | VCN:{:{}} | LCN:{:10} | Len:{:{}}"), i, drDigits, rli.vcn, clusterDigits, rli.lcn, rli.len, clusterDigits) << std::endl;
+            Out() << MFT::Format("#{:<{}} | VCN:{:{}L} | LCN:{:10L} | Len:{:{}L}", i, drDigits, rli.vcn, clusterDigits, rli.lcn, rli.len, clusterDigits) << std::endl;
         }
     }
     else
     {
-        Out() << std::left << std::setw(F_WIDTH) << _T("Data Size:") << attr->res.DataSize << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L}", "Data Size", F_WIDTH, attr->res.DataSize) << std::endl;
     }
 
     FAttrCurrIndex++;
@@ -1693,8 +1694,8 @@ TErrorCode TMFTBaseReader::PrintReparse(TAttrCollection& collection)
     if (attr->NonResidentFlag == ATTR_FLAG_RESIDENT)
     {
         //TODO show more fields here
-        Out() << std::left << std::setw(F_WIDTH) << _T("Reparse Point Tag:") << std::hex << rp->ReparseTag << std::dec << std::endl;
-        Out() << std::left << std::setw(F_WIDTH) << _T("Reparse Data Length:") << rp->ReparseDataLength << std::endl;
+        Out() << std::format("{:<{}}: {:#x}", "Reparse Point Tag", F_WIDTH, rp->ReparseTag) << std::endl;
+        Out() << MFT::Format("{:<{}}: {:L}", "Reparse Data Length", F_WIDTH, rp->ReparseDataLength) << std::endl;
     }
     else
     {
