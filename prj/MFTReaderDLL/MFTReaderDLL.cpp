@@ -35,13 +35,13 @@ MFTREADERDLL_API TError ReadVolume(const wchar_t* volume, wchar_t* exclFolders, 
         while (true)
         {
             if (*currFolder == '\0') break;
-            auto mftId = srdr.MFTRecIdByPath(convert_string<ci_string::value_type>(currFolder).c_str());
+            auto mftId = srdr.MFTRecIdByPath(convert_string<char_t>(currFolder).c_str());
             if(mftId) 
                 exclIDs.AddValue(mftId.value()); //if (mftid)=false it means "path not found", ignore it
             currFolder += wcslen(currFolder) + 1;
         }
 ;
-        Ticks::Start(_T("ReadVolumeTime"));
+        Ticks::Start("ReadVolumeTime");
 
         logger.InfoFmt("Reading file system: {}", wtos(ldr.GetVolumeData().Name));
 
@@ -72,9 +72,9 @@ MFTREADERDLL_API TError ReadVolume(const wchar_t* volume, wchar_t* exclFolders, 
         ldr.Close();
 
         auto stop = std::chrono::high_resolution_clock::now();
-        Ticks::Finish(_T("ReadVolumeTime"));
+        Ticks::Finish("ReadVolumeTime");
 
-        logger.InfoFmt("Volume reading time : {}", MillisecToStr<std::string>(Ticks::GetTick(_T("ReadVolumeTime"))));
+        logger.InfoFmt("Volume reading time : {}", MillisecToStr<std::string>(Ticks::GetTick("ReadVolumeTime")));
     }
 
     catch (std::system_error& ex) 
