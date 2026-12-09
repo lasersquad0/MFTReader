@@ -27,19 +27,19 @@ public:
     // To access the test parameter, call GetParam() from class TestWithParam<T>.
 };
 
-#define IMG_PTRN_FILE        _T(TEST_DATA_DIR "ntfs-ptrn.raw")
-#define IMG_INDEX_FILE       _T(TEST_DATA_DIR "ntfs_index.raw")
-#define IMG_NTFS3_FILE       _T(TEST_DATA_DIR "ntfs3.raw")
-#define IMG_KW_1_FILE        _T(TEST_DATA_DIR "ntfs-img-kw-1.dd")
-#define IMG_DFR_16_FILE      _T(TEST_DATA_DIR "dfr-16-ntfs.dd")
-#define IMG_DFR_17_FILE      _T(TEST_DATA_DIR "dfr-17-ntfs.dd")
-#define IMG_2M_FILE          _T(TEST_DATA_DIR "ntfs-2m.raw")
-#define IMG_512K_FILE        _T(TEST_DATA_DIR "ntfs-512K.raw")
-#define IMG_RAMSLACK_FILE    _T(TEST_DATA_DIR "ntfs-ramslack.raw")
-#define IMG_SI_VS_FN_FILE    _T(TEST_DATA_DIR "ntfs-si-vs-fn.raw")
-#define IMG_7_UNDEL_FILE     _T(TEST_DATA_DIR "7-ntfs-undel.dd")
-#define IMG_XP_LAPTOP_FILE   _T(TEST_DATA_DIR "xp-laptop-2005-06-25.img")
-#define IMG_VISTA_BETA2_FILE _T(TEST_DATA_DIR "vista-beta2.img")
+#define IMG_PTRN_FILE        U(TEST_DATA_DIR "ntfs-ptrn.raw")
+#define IMG_INDEX_FILE       U(TEST_DATA_DIR "ntfs_index.raw")
+#define IMG_NTFS3_FILE       U(TEST_DATA_DIR "ntfs3.raw")
+#define IMG_KW_1_FILE        U(TEST_DATA_DIR "ntfs-img-kw-1.dd")
+#define IMG_DFR_16_FILE      U(TEST_DATA_DIR "dfr-16-ntfs.dd")
+#define IMG_DFR_17_FILE      U(TEST_DATA_DIR "dfr-17-ntfs.dd")
+#define IMG_2M_FILE          U(TEST_DATA_DIR "ntfs-2m.raw")
+#define IMG_512K_FILE        U(TEST_DATA_DIR "ntfs-512K.raw")
+#define IMG_RAMSLACK_FILE    U(TEST_DATA_DIR "ntfs-ramslack.raw")
+#define IMG_SI_VS_FN_FILE    U(TEST_DATA_DIR "ntfs-si-vs-fn.raw")
+#define IMG_7_UNDEL_FILE     U(TEST_DATA_DIR "7-ntfs-undel.dd")
+#define IMG_XP_LAPTOP_FILE   U(TEST_DATA_DIR "xp-laptop-2005-06-25.img")
+#define IMG_VISTA_BETA2_FILE U(TEST_DATA_DIR "vista-beta2.img")
 
 struct VOLUME_FIGURES
 {
@@ -180,7 +180,7 @@ TEST_P(MFTImgFileParserTest, DISABLED_ReadDiskImageRootAndGoSubDirs_WINAPI)
 {
     //string_t imgFileName = GetParam();
 
-    TWinAPIRecordsLoader tldr(_T("d:\\"));
+    TWinAPIRecordsLoader tldr(U("d:\\"));
     TMFTStatCollector stat(tldr);
 
     MFT_REF startId{ 0 };
