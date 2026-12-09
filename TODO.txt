@@ -12,10 +12,13 @@ Any questions or suggestions are welcome to this email:
 
 TO DO
 --------
-- add ability to read ntfs volume from regular files 
+- add ability to read VMWare .vmdk disk files
 
-- print to console all MFT record details (cmd option -m)  
+- [DONE] add ability to read ntfs volume from regular files (.dd and .img files - sector-by-sector copies are supported)
+
+- [DONE] print to console all MFT record details (cmd option -m)  
 - [DONE] how to deal wiht many DATA attributes in ATTR_LIST which compose one read DATA attribute
+
 - Investigate "many filenames" anomaly. How it is related to hard links count?
 
 - Ideas for funny analysis of file system
@@ -33,17 +36,6 @@ TO DO
   - files and folders with non-resident attributes other than DATA
   - files and folder having long data run lists (3 and more items in data runs list)
 
-- ideas for command line tool
-  -  show all attributes by MFT Rec ID
-  -  show all attributes by file path 
-     + option whether show DOS file name 
-  - specify volume/disk (c:, d:, etc) which we will work on
-
- MFTReader.exe -v C -m 32435   // show file info by MFT Rec ID. 
- MFTReader.exe -p "c:\Program Files\Git\bin\git.exe" // option -d is not needed here because volume is in file path
- MFTReader.exe -d D -p "Git\bin\git.exe" // relative path. we have to specify option -d here
- MFTReader.exe -d D -s  // read entire filesystem and collect statistic for volume D:
-
-- Show different statistic for file system 
+- Show different statistic for file system
    + do we need to calc and show statistic for folder (with all subfolders)?
    + think how can I define WHAT statistic I would like to see, and how define filters and aggregators (summ, count, etc).
