@@ -40,7 +40,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfo(MFT_REF mftRecRef, IFILE_NAME* iFi
     if (res != TErrorCode::Success)
     {
         GET_LOGGER;
-        logger.Error("LoadMFTRecord finished with error.");
+        logger.ErrorFmt("LoadMFTRecord finished with error: {}", ErrorCodeNames[(uint8_t)res]);
         return res;
     }
     else
@@ -86,7 +86,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
             {
                 //do nothing, continue executing
                 GET_LOGGER;
-                logger.Error("ReadMftItemInfo() returned false!");
+                logger.ErrorFmt("ReadMftItemInfo() finished with error: {}", ErrorCodeNames[(uint8_t)res]);
             }
 
             return res;
@@ -504,16 +504,16 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
 
             if (logger.ShouldLog(LogEngine::llDebug))
             {
-                logger.DebugFmt("Attr StartVCN:      {}", toStringSepA(currAttr->nonres.StartVCN));
-                logger.DebugFmt("Attr LastVCN:       {}", toStringSepA(currAttr->nonres.LastVCN));
-                logger.DebugFmt("Attr RealSize:      {}", toStringSepA(currAttr->nonres.RealSize));
-                logger.DebugFmt("Attr StreamSize:    {}", toStringSepA(currAttr->nonres.StreamSize));
-                logger.DebugFmt("Attr Allocated Size:{}", toStringSepA(currAttr->nonres.AllocatedSize));
+                logger.DebugFmt("Attr StartVCN:      {}", currAttr->nonres.StartVCN);
+                logger.DebugFmt("Attr LastVCN:       {}", currAttr->nonres.LastVCN);
+                logger.DebugFmt("Attr RealSize:      {}", currAttr->nonres.RealSize);
+                logger.DebugFmt("Attr StreamSize:    {}", currAttr->nonres.StreamSize);
+                logger.DebugFmt("Attr Allocated Size:{}", currAttr->nonres.AllocatedSize);
 
                 if (currAttr->nonres.CompressionUnitSize > 0) // for compressed files
                 {
-                    logger.DebugFmt("Attr CompressionUnitSize: {} clusters", toStringSepA(2 << currAttr->nonres.CompressionUnitSize));
-                    logger.DebugFmt("Attr CompressedSize:      {} (multiple of the cluster size)", toStringSepA(currAttr->nonres.CompressedSize));
+                    logger.DebugFmt("Attr CompressionUnitSize: {} clusters", 2 << currAttr->nonres.CompressionUnitSize);
+                    logger.DebugFmt("Attr CompressedSize:      {} (multiple of the cluster size)", currAttr->nonres.CompressedSize);
                 }
 
                 // this is rare case when file contains non-initialised portion of data
@@ -594,7 +594,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
                     result = ParseNonresBitmap(currAttr, itemInfo.Node.Bitmap);
                     if (result != TErrorCode::Success)
                     {
-                        logger.Error("ParseNonresBitmap finished with error.");
+                        logger.ErrorFmt("ParseNonresBitmap finished with error: {}.", ErrorCodeNames[(uint8_t)result]);
                         return result; //break;
                     }
                 }
@@ -726,7 +726,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
             result = ProcessAllocDataRuns(itemInfo.Node, processAllocPred);
             if (result != TErrorCode::Success)
             {
-                logger.Error("ProcessAllocDataRuns finished with error.");
+                logger.ErrorFmt("ProcessAllocDataRuns finished with error: {}.", ErrorCodeNames[(uint8_t)result]);
                 return result; //return is not needed here because node.FileList may contain items from INDEX_ROOT and partially from ALLOCATION
             }
         }
@@ -765,7 +765,7 @@ TErrorCode TMFTStatCollector::ReadMftItems(MFT_REF mftRecRef, IFILE_NAME* fileIt
     auto res = ReadMftItemInfo(mftRecRef, fileItem, itemInfo);
     if (res != TErrorCode::Success)
     {
-        logger.ErrorFmt("ReadMftItemInfo() finished with error for MFT Rec ID: {}", mftRecRef.toHexString());
+        logger.ErrorFmt("ReadMftItemInfo() finished with error: {}, MFT Rec ID: {}", ErrorCodeNames[(uint8_t)res], mftRecRef.toHexString());
         return res;
     }
 
@@ -788,17 +788,17 @@ TErrorCode TMFTStatCollector::ReadMftItems(MFT_REF mftRecRef, IFILE_NAME* fileIt
     uint32_t num = 0;
     for (auto& item : itemInfo.Node.FileList)
     {     
-        if (dirLevel == 0) callback.Progress(num++, item.ciName.c_str()); 
+        if (dirLevel == 0) callback.Progress(num++, wtos(item.ciName)); 
 
         if (!FLoader.IsMetaFile(item.MFTRecID.sId.low))
         {
-            //if ((dirLevel == 1) && (callback)) callback(std::wstring(_T("\t")) + item.ciName.c_str()); //cout_t << _T("\t") << item.ciName.c_str() << std::endl;
+            //if ((dirLevel == 1) && (callback)) callback(std::wstring(_T("\t")) + item.ciName.c_str()); //std::cout << "\t" << item.ciName.c_str() << std::endl;
 
             // reading detailed info about each item (files, directories and reparse points)
             res = ReadMftItems(item.MFTRecID, &item, dirLevel + 1, callback);
             if (res != TErrorCode::Success)
             {
-                logger.ErrorFmt("ReadMftItems() finished with error for MFT Rec ID: {}", item.MFTRecID.toHexString());
+                logger.ErrorFmt("ReadMftItems() finished with error: {}, MFT Rec ID: {}", ErrorCodeNames[(uint8_t)res], item.MFTRecID.toHexString());
             }
         }
     }
@@ -825,7 +825,7 @@ static int32_t PrintProgress(uint32_t n100, uint32_t progress, const string_t& d
     str.append(abs((int32_t)LINE_LEN - (int32_t)str.size()), L'\u2591');
     //str.append(_T("\033[0m"));
     
-    cout_t << _T("\r") << str << std::format(_T(" {}% ({:.{}}){:<{}}"), figureProgress, data, FOR_FILE_NM, _T(""), (FOR_FILE_NM > data.size()? FOR_FILE_NM - data.size(): 0));
+    std::cout << "\r" << str << std::format(" {}% ({:.{}}){:<{}}", figureProgress, data, FOR_FILE_NM, "", (FOR_FILE_NM > data.size()? FOR_FILE_NM - data.size(): 0));
 
     return 1; // not used at the moment
 }*/
@@ -863,115 +863,115 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     MFT_REF startMFTRecID{0};
     startMFTRecID.Id = MFT_ROOT_REC_ID;
     
-    Ticks::Start(_T("Loading time"));
-    ConsoleProgress prgrs(cout_t);
+    Ticks::Start("Loading time");
+    ConsoleProgress prgrs(std::cout);
     auto res = ReadMftItems(startMFTRecID, nullptr, 0, prgrs);
     if (res != TErrorCode::Success)
     {
         logger.ErrorFmt("Error reading volume {}.", wtos(getVolData().Name));
         return res;
     }
-    Ticks::Finish(_T("Loading time"));
+    Ticks::Finish("Loading time");
 
     //TODO because FItemsList contains "duplicates" (items in list that have the same MFTRecID) statistic may be slightly incorrect
     // duplicates appear because NTFS system contains hard links.
 
-    Ticks::Start(_T("Calc statistic"));
+    Ticks::Start("Calc statistic");
     FStatistics.Clear();
 
     int64_t value;
 
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir(); });
-    FStatistics.SetValue(L"Total Items Count", toStringSepW(FItemsList.Count()));
-    FStatistics.SetValue(L"Total Dirs Count",  toStringSepW(value));
-    FStatistics.SetValue(L"Total Files Count", toStringSepW(FItemsList.Count() - value));  
+    FStatistics.SetValue(L"Total Items Count", MFT::Format(L"{:L}", FItemsList.Count()));
+    FStatistics.SetValue(L"Total Dirs Count",  MFT::Format(L"{:L}", value));
+    FStatistics.SetValue(L"Total Files Count", MFT::Format(L"{:L}", FItemsList.Count() - value));
 
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrsCount > 9; });
-    FStatistics.SetValue(L"Attrs Count > 9", toStringSepW(value));
+    FStatistics.SetValue(L"Attrs Count > 9", MFT::Format(L"{:L}", value));
 
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.HardLinksCount > 9; });
-    FStatistics.SetValue(L"Hard links Count > 9", toStringSepW(value));
+    FStatistics.SetValue(L"Hard links Count > 9", MFT::Format(L"{:L}", value));
 
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.FileNames.Count() > 13; });
-    FStatistics.SetValue(L"Filenames Count > 13", toStringSepW(value));
+    FStatistics.SetValue(L"Filenames Count > 13", MFT::Format(L"{:L}", value));
 
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.FileNames.Count() == 1; });
-    FStatistics.SetValue(L"Filenames Count = 1", toStringSepW(value));
+    FStatistics.SetValue(L"Filenames Count = 1", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.FileNames.Count() == 0; });
-    FStatistics.SetValue(L"Filenames Count = 0", toStringSepW(value));
+    FStatistics.SetValue(L"Filenames Count = 0", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && (a.HardLinksCount == 1); });
-    FStatistics.SetValue(L"Dir Hard links Count = 1", toStringSepW(value));
+    FStatistics.SetValue(L"Dir Hard links Count = 1", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && (a.HardLinksCount == 2); });
-    FStatistics.SetValue(L"Dir Hard links Count = 2", toStringSepW(value));
+    FStatistics.SetValue(L"Dir Hard links Count = 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && (a.HardLinksCount > 2); });
-    FStatistics.SetValue(L"Dirs with Hard Links Count > 2", toStringSepW(value));
+    FStatistics.SetValue(L"Dirs with Hard Links Count > 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && a.FileNames.Count() > 2; });
-    FStatistics.SetValue(L"Dir Filenames Count > 2", toStringSepW(value));
+    FStatistics.SetValue(L"Dir Filenames Count > 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && a.FileNames.Count() == 1; });
-    FStatistics.SetValue(L"Dir Filenames Count = 1", toStringSepW(value));
+    FStatistics.SetValue(L"Dir Filenames Count = 1", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && a.FileNames.Count() == 2; });
-    FStatistics.SetValue(L"Dir Filenames Count = 2", toStringSepW(value));
+    FStatistics.SetValue(L"Dir Filenames Count = 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && (a.AttrCounters[MATI(ATTR_LIST_ATTR)] > 0); });
-    FStatistics.SetValue(L"Dirs have ATTR_LIST attribute", toStringSepW(value));
+    FStatistics.SetValue(L"Dirs have ATTR_LIST attribute", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.NonResidentAttrList; });
-    FStatistics.SetValue(L"Have non-resident ATTR_LIST", toStringSepW(value));
+    FStatistics.SetValue(L"Have non-resident ATTR_LIST", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.NonResidentBitmap; });
-    FStatistics.SetValue(L"Have non-resident BITMAP", toStringSepW(value));
+    FStatistics.SetValue(L"Have non-resident BITMAP", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.HasResidentDataAttr; });
-    FStatistics.SetValue(L"Have resident Data", toStringSepW(value));
+    FStatistics.SetValue(L"Have resident Data", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.HasNonResidentDataAttr; });
-    FStatistics.SetValue(L"Have non-resident Data", toStringSepW(value));
+    FStatistics.SetValue(L"Have non-resident Data", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_REPARSE)] > 0; });
-    FStatistics.SetValue(L"Reparse Points Count", toStringSepW(value));
+    FStatistics.SetValue(L"Reparse Points Count", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] == 1; });
-    FStatistics.SetValue(L"Logged Utility Streams Count = 1", toStringSepW(value));
+    FStatistics.SetValue(L"Logged Utility Streams Count = 1", MFT::Format(L"{:L}", value));
 
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] == 2; });
-    FStatistics.SetValue(L"Logged Utility Streams Count = 2", toStringSepW(value));
+    FStatistics.SetValue(L"Logged Utility Streams Count = 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_LOGGED_UTILITY_STREAM)] > 2; });
-    FStatistics.SetValue(L"Logged Utility Streams Count > 2", toStringSepW(value));
+    FStatistics.SetValue(L"Logged Utility Streams Count > 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_ID)] > 0; });
-    FStatistics.SetValue(L"Have Object ID", toStringSepW(value));
+    FStatistics.SetValue(L"Have Object ID", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.AttrCounters[MATI(ATTR_DATA)] == 0; });
-    FStatistics.SetValue(L"DOES NOT have Data attribute", toStringSepW(value));
+    FStatistics.SetValue(L"DOES NOT have Data attribute", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.DataStreamNames.Count() == 2; });
-    FStatistics.SetValue(L"Data streams Count = 2", toStringSepW(value));
+    FStatistics.SetValue(L"Data streams Count = 2", MFT::Format(L"{:L}", value));
     
     value = std::count_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.DataStreamNames.Count() > 2; });
-    FStatistics.SetValue(L"Data streams Count > 2", toStringSepW(value));
+    FStatistics.SetValue(L"Data streams Count > 2", MFT::Format(L"{:L}", value));
 
     value = CountFileNamesWithNameType(FILE_NAME_DOS, 0);
-    FStatistics.SetValue(L"Files with DOS name count = 0", toStringSepW(value));
+    FStatistics.SetValue(L"Files with DOS name count = 0", MFT::Format(L"{:L}", value));
 
     value = CountFileNamesWithNameType(FILE_NAME_DOS, 1);
-    FStatistics.SetValue(L"Files with DOS name count = 1", toStringSepW(value));
+    FStatistics.SetValue(L"Files with DOS name count = 1", MFT::Format(L"{:L}", value));
 
     value = CountFileNamesWithNameType(FILE_NAME_DOS, 2);
-    FStatistics.SetValue(L"Files with DOS name count = 2", toStringSepW(value));
+    FStatistics.SetValue(L"Files with DOS name count = 2", MFT::Format(L"{:L}", value));
 
     value = CountFileNamesWithNameType(FILE_NAME_UNICODE_AND_DOS, 1);
-    FStatistics.SetValue(L"Files with UNICODE_AND_DOS name count = 1", toStringSepW(value));
+    FStatistics.SetValue(L"Files with UNICODE_AND_DOS name count = 1", MFT::Format(L"{:L}", value));
     
     value = CountFileNamesWithNameType(FILE_NAME_UNICODE_AND_DOS, 2);
-    FStatistics.SetValue(L"Files with UNICODE_AND_DOS name count = 2", toStringSepW(value));
+    FStatistics.SetValue(L"Files with UNICODE_AND_DOS name count = 2", MFT::Format(L"{:L}", value));
 
     size_t maxMainNameLen = 0;
     auto maxHardLinks = std::max_element(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a, ITEM_INFO& b) { return a.HardLinksCount < b.HardLinksCount; });
@@ -992,12 +992,12 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     auto maxFilesInDirCount = std::max_element(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a, ITEM_INFO& b) { return a.FilesCount < b.FilesCount; });
     if (maxMainNameLen < (*maxFilesInDirCount).MainName.size()) maxMainNameLen = (*maxFilesInDirCount).MainName.size();
 
-    FStatistics.SetValue(L"Max Hard Links Count", std::format(L"{:<10} File: {:<{}} ID: {}", toStringSepW((*maxHardLinks).HardLinksCount), (*maxHardLinks).MainName, maxMainNameLen, toStringSepW((*maxHardLinks).MFTRecID.sId.low)));
-    FStatistics.SetValue(L"Max Attrs Count", std::format(L"{:<10} File: {:<{}} ID: {}", toStringSepW((*maxAttrs).AttrsCount), (*maxAttrs).MainName, maxMainNameLen, toStringSepW((*maxAttrs).MFTRecID.sId.low)));
-    FStatistics.SetValue(L"Max File Names Count", std::format(L"{:<10} File: {:<{}} ID: {}", toStringSepW((*maxFilenames).FileNames.Count()), (*maxFilenames).MainName, maxMainNameLen, toStringSepW((*maxFilenames).MFTRecID.sId.low)));
-    FStatistics.SetValue(L"Max Data Streams Count", std::format(L"{:<10} File: {:<{}} ID: {}", toStringSepW((*maxDataStreams).DataStreamNames.Count()), (*maxDataStreams).MainName, maxMainNameLen, toStringSepW((*maxDataStreams).MFTRecID.sId.low)));
-    FStatistics.SetValue(L"Max Data Runs Count", std::format(L"{:<10} File: {:<{}} ID: {}", toStringSepW((*maxDataLCNsCount).DataLCNsCount), (*maxDataLCNsCount).MainName, maxMainNameLen, toStringSepW((*maxDataLCNsCount).MFTRecID.sId.low)));
-    FStatistics.SetValue(L"Max Files Count in Dir", std::format(L"{:<10} File: {:<{}} ID: {}", toStringSepW((*maxFilesInDirCount).FilesCount), (*maxFilesInDirCount).MainName, maxMainNameLen, toStringSepW((*maxFilesInDirCount).MFTRecID.sId.low)));
+    FStatistics.SetValue(L"Max Hard Links Count",  MFT::Format(L"{:<10L} File: {:<{}} ID: {:L}", (*maxHardLinks).HardLinksCount, (*maxHardLinks).MainName, maxMainNameLen, (*maxHardLinks).MFTRecID.sId.low));
+    FStatistics.SetValue(L"Max Attrs Count",       MFT::Format(L"{:<10L} File: {:<{}} ID: {:L}", (*maxAttrs).AttrsCount, (*maxAttrs).MainName, maxMainNameLen, (*maxAttrs).MFTRecID.sId.low));
+    FStatistics.SetValue(L"Max File Names Count",  MFT::Format(L"{:<10L} File: {:<{}} ID: {:L}", (*maxFilenames).FileNames.Count(), (*maxFilenames).MainName, maxMainNameLen, (*maxFilenames).MFTRecID.sId.low));
+    FStatistics.SetValue(L"Max Data Streams Count",MFT::Format(L"{:<10L} File: {:<{}} ID: {:L}", (*maxDataStreams).DataStreamNames.Count(), (*maxDataStreams).MainName, maxMainNameLen, (*maxDataStreams).MFTRecID.sId.low));
+    FStatistics.SetValue(L"Max Data Runs Count",   MFT::Format(L"{:<10L} File: {:<{}} ID: {:L}", (*maxDataLCNsCount).DataLCNsCount, (*maxDataLCNsCount).MainName, maxMainNameLen, (*maxDataLCNsCount).MFTRecID.sId.low));
+    FStatistics.SetValue(L"Max Files Count in Dir",MFT::Format(L"{:<10L} File: {:<{}} ID: {:L}", (*maxFilesInDirCount).FilesCount, (*maxFilesInDirCount).MainName, maxMainNameLen, (*maxFilesInDirCount).MFTRecID.sId.low));
 
     uint32_t FileNamesTotalSymbols = std::accumulate(FItemsList.begin(), FItemsList.end(), (uint32_t)0,
         [](uint32_t acc, ITEM_INFO& x) 
@@ -1014,8 +1014,8 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     uint32_t FileNamesAverageBytes = FileNamesTotalSymbols * sizeof(wchar_t) / FItemsList.Count(); // average file length in bytes
 
     FStatistics.SetValue(L" ", L""); // just extra new line
-    FStatistics.SetValue(L"Filenames Average Length (symbols)", toStringSepW(FileNamesAverageSymbols));
-    FStatistics.SetValue(L"Filenames Average Length (bytes)", toStringSepW(FileNamesAverageBytes));
+    FStatistics.SetValue(L"Filenames Average Length (symbols)", MFT::Format(L"{:L}", FileNamesAverageSymbols));
+    FStatistics.SetValue(L"Filenames Average Length (bytes)", MFT::Format(L"{:L}", FileNamesAverageBytes));
 
     size_t maxDSLen = 0;
     for (auto ds : (*maxDataStreams).DataStreamNames)
@@ -1033,9 +1033,9 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
             for (auto& rli : ds.second.value()) lcnCnt += rli.len;
             
             if (ds.first.empty())
-                strstream << std::format(L"    {:<{}} - data runs count: {}, total LCNs: {}", L"'<empty>'", maxDSLen + 2, ds.second.value().Count(), lcnCnt) << std::endl;
+                strstream << MFT::Format(L"    {:<{}} - data runs count: {:L}, total LCNs: {:L}", L"'<empty>'", maxDSLen + 2, ds.second.value().Count(), lcnCnt) << std::endl;
             else
-                strstream << std::format(L"    {:<{}} - data runs count: {}, total LCNs: {}", std::format(L"'{}'", ds.first), maxDSLen + 2, ds.second.value().Count(), lcnCnt) << std::endl;
+                strstream << MFT::Format(L"    {:<{}} - data runs count: {:L}, total LCNs: {:L}", std::format(L"'{}'", ds.first), maxDSLen + 2, ds.second.value().Count(), lcnCnt) << std::endl;
         }
         else
             strstream << std::format(L"    {:<{}} - {}", std::format(L"'{}'", ds.first), maxDSLen + 2, L"resident data stream") << std::endl;
@@ -1054,10 +1054,10 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     strstream << std::endl;
     for (int i = 1; i < ATTR_TYPE_CNT; i++) // bypass first ATTR_ZERO
     {
-        strstream << std::format(L"    {:<19}= {}", stow(AttrTypeNames[i]), toStringSepW((*maxAttrs).AttrCounters[i])) << std::endl;
+        strstream << MFT::Format(L"    {:<19}= {:L}", stow(AttrTypeNames[i]), (*maxAttrs).AttrCounters[i]) << std::endl;
     }
     //FStatistics.SetValue(L"   ", L"\n");
-    FStatistics.SetValue(L"Attribute counts for '" + (*maxAttrs).MainName + _T("'"), strstream.str());
+    FStatistics.SetValue(L"Attribute counts for '" + (*maxAttrs).MainName + L"'", strstream.str());
 
 
     /*auto hasAttrList = std::find_if(FItemsList.begin(), FItemsList.end(), [](ITEM_INFO& a) { return a.IsDir() && a.AttrCounters[MATI(ATTR_LIST_ATTR)] > 0; });
@@ -1071,48 +1071,48 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     }
     */
 
-    Ticks::Finish(_T("Calc statistic"));
+    Ticks::Finish("Calc statistic");
 
     //SaveToFile(_T("ListMFTFile_StatReader.log"));
 
-    Ticks::Start(_T("Freeing Memory"));
+    Ticks::Start("Freeing Memory");
     FItemsList.ClearMem();
-    Ticks::Finish(_T("Freeing Memory"));
+    Ticks::Finish("Freeing Memory");
 
     return TErrorCode::Success;
 }
 
 void TMFTStatCollector::ShowVolumeStat()
 {
-    cout_t << std::endl << _T("Statistics timings:") << std::endl << std::endl;
+    std::cout << std::endl << "Statistics timings:" << std::endl << std::endl;
     Ticks::PrintTime();
 
     if (FStatistics.Count() == 0)
     {
-        cout_t << std::endl << _T("No statistics collected. Nothing to show.") << std::endl;
+        std::cout << std::endl << "No statistics collected. Nothing to show." << std::endl;
     }
     else
     {
-        cout_t << std::endl <<_T("Statistics for ") << convert_string<char_t>(FLoader.GetVolumeData().Name) << std::endl << std::endl;
+        std::cout << std::endl << "Statistics for " << wtos(FLoader.GetVolumeData().Name) << std::endl << std::endl;
 
         for (auto item : FStatistics)
         {
             if(item.second.empty())
-                cout_t << std::format(_T("  {:<{}}"), convert_string<char_t>(item.first), 43) << std::endl;
+                std::cout << std::format("  {:<{}}", wtos(item.first), 43) << std::endl;
             else
-                cout_t << std::format(_T("  {:<{}}: {}"), convert_string<char_t>(item.first), 43, convert_string<char_t>(item.second)) << std::endl;
+                std::cout << std::format("  {:<{}}: {}", wtos(item.first), 43, wtos(item.second)) << std::endl;
         }
     }
 }
 
-void TMFTStatCollector::SaveToFile(string_t fileName)
+void TMFTStatCollector::SaveToFile(const std::string& fileName)
 {
-    cout_t << "Sorting... " << std::endl;
+    std::cout << "Sorting... " << std::endl;
 
-    Ticks::Start(_T("Sorting indexes time"));
+    Ticks::Start("Sorting indexes time");
     THArray<uint> index;
     index.SetCount(FItemsList.Count());
-    cout_t << "FItemsList.Count() " << FItemsList.Count() << std::endl;
+    std::cout << "FItemsList.Count() " << FItemsList.Count() << std::endl;
 
     for (auto& item : FItemsList)
         item.MainName = std::format(L"{} {}", item.MFTRecID.sId.low, item.MainName);
@@ -1125,21 +1125,21 @@ void TMFTStatCollector::SaveToFile(string_t fileName)
             return FItemsList[a].MainName < FItemsList[b].MainName;
         });
 
-    Ticks::Finish(_T("Sorting indexes time"));
+    Ticks::Finish("Sorting indexes time");
     
     //std::string filename = "ListMFTFile_sorted.log";
-    LogEngine::TFileStream ff(wtos(fileName));
+    LogEngine::TFileStream ff(fileName);
 
     string_t fendl;
-    BUILD_ENDL(fendl);
+    ADD_ENDL(fendl);
 
-    ff << L"Total Items Count: " << toStringSep<std::wstring, uint>(index.Count()) << fendl;
+    ff << L"Total Items Count: " << MFT::Format(L"{:L}", index.Count()) << fendl;
     //ff << toStringSepW(itemsList.Count() - dirCount) + L" - files"; // only files
     //ff << toStringSepW(dirCount) + L" - dirs"; // only dirs
 
-    cout_t << _T("Saving list of files to '") << fileName << _T("'...") << std::endl;
+    std::cout << "Saving list of files to '" << fileName << "'..." << std::endl;
 
-    Ticks::Start(_T("Saving time"));
+    Ticks::Start("Saving time");
     for (auto& ind : index)
     {
         //if (item.IsDir())
@@ -1148,7 +1148,7 @@ void TMFTStatCollector::SaveToFile(string_t fileName)
         
         ff << FItemsList[ind].MainName << fendl;
     }
-    Ticks::Finish(_T("Saving time"));
+    Ticks::Finish("Saving time");
 
     std::cout << "Saved." << std::endl;
 }
