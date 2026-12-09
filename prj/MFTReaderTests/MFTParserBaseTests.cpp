@@ -9,13 +9,13 @@ class MFTParserBaseTests : public ::testing::Test
 protected:
     static void SetUpTestCase()
     {
-        LogEngine::Logger& logger = LogEngine::GetFileLoggerST(MFT_LOGGER_NAME, MFT_TESTS_LOG_FILE);
+        LogEngine::Logger& logger = LogEngine::GetFileLoggerST(MFT::LOGGER_NAME, MFT_TESTS_LOG_FILE);
         logger.SetLogLevel(LogEngine::llInfo);
         logger.Debug("MFTReaderBaseTests START");
     }
     static void TearDownTestCase()
     {
-        LogEngine::Logger& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+        LogEngine::Logger& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
         logger.Debug("MFTReaderBaseTests FINISH");
         LogEngine::ShutdownLoggers();
     }
@@ -34,49 +34,49 @@ protected:
 
 TEST_F(MFTParserBaseTests, NormalizeVolume_1)
 {
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T(""))); // no default value here, empty string indicates an error.
-    EXPECT_EQ(_T("\\\\.\\C:"), IRecordsLoader::NormalizeVolume(_T("C")));
-    EXPECT_EQ(_T("\\\\.\\c:"), IRecordsLoader::NormalizeVolume(_T("c")));
-    EXPECT_EQ(_T("\\\\.\\C:"), IRecordsLoader::NormalizeVolume(_T("C:")));
-    EXPECT_EQ(_T("\\\\.\\c:"), IRecordsLoader::NormalizeVolume(_T("c:")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("cc:")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("1")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("5:")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("$")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("-")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T(":")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("*")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T(" ")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T(".")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("..")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U(""))); // no default value here, empty string indicates an error.
+    EXPECT_EQ(U("\\\\.\\C:"), IRecordsLoader::NormalizeVolume(U("C")));
+    EXPECT_EQ(U("\\\\.\\c:"), IRecordsLoader::NormalizeVolume(U("c")));
+    EXPECT_EQ(U("\\\\.\\C:"), IRecordsLoader::NormalizeVolume(U("C:")));
+    EXPECT_EQ(U("\\\\.\\c:"), IRecordsLoader::NormalizeVolume(U("c:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("cc:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("1")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("5:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("$")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("-")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U(":")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("*")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U(" ")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U(".")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("..")));
 
-    EXPECT_EQ(_T("\\\\.\\D:"), IRecordsLoader::NormalizeVolume(_T("D")));
-    EXPECT_EQ(_T("\\\\.\\d:"), IRecordsLoader::NormalizeVolume(_T("d")));
-    EXPECT_EQ(_T("\\\\.\\D:"), IRecordsLoader::NormalizeVolume(_T("D:")));
-    EXPECT_EQ(_T("\\\\.\\d:"), IRecordsLoader::NormalizeVolume(_T("d:")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("dd")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("dd:")));
+    EXPECT_EQ(U("\\\\.\\D:"), IRecordsLoader::NormalizeVolume(U("D")));
+    EXPECT_EQ(U("\\\\.\\d:"), IRecordsLoader::NormalizeVolume(U("d")));
+    EXPECT_EQ(U("\\\\.\\D:"), IRecordsLoader::NormalizeVolume(U("D:")));
+    EXPECT_EQ(U("\\\\.\\d:"), IRecordsLoader::NormalizeVolume(U("d:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("dd")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("dd:")));
     
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\cc")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\CC:")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\1")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\*")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\ ")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\ :")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\-")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\$:")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\cc")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\CC:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\1")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\*")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\ ")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\ :")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\-")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\$:")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\:")));
 
-    EXPECT_EQ(_T("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\e")));
-    EXPECT_EQ(_T("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\e:")));
-    EXPECT_EQ(_T("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\e:\\")));
-    EXPECT_EQ(_T("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\e:filename1")));
-    EXPECT_EQ(_T("\\\\.\\x:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\x:folder\\filename1")));
-    EXPECT_EQ(_T("\\\\.\\X:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\X:filename1")));
-    EXPECT_EQ(_T("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(_T("\\\\.\\e:\\folder\\filename1")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\filename1")));
-    EXPECT_EQ(_T(""), IRecordsLoader::NormalizeVolume(_T("\\\\.\\cc")));
+    EXPECT_EQ(U("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\e")));
+    EXPECT_EQ(U("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\e:")));
+    EXPECT_EQ(U("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\e:\\")));
+    EXPECT_EQ(U("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\e:filename1")));
+    EXPECT_EQ(U("\\\\.\\x:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\x:folder\\filename1")));
+    EXPECT_EQ(U("\\\\.\\X:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\X:filename1")));
+    EXPECT_EQ(U("\\\\.\\e:"), IRecordsLoader::NormalizeVolume(U("\\\\.\\e:\\folder\\filename1")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\filename1")));
+    EXPECT_EQ(U(""), IRecordsLoader::NormalizeVolume(U("\\\\.\\cc")));
 
     EXPECT_TRUE(true);
 }
@@ -85,69 +85,69 @@ TEST_F(MFTParserBaseTests, AbsPath_1)
 {
     string_t curr = convert_string<char_t>(std::filesystem::current_path().wstring());
 
-    EXPECT_EQ(_T(""), IRecordsLoader::AbsPath(_T(""))); 
-    EXPECT_EQ(_T(" "), IRecordsLoader::AbsPath(_T(" ")));
-    EXPECT_EQ(_T("  "), IRecordsLoader::AbsPath(_T("  ")));
-    EXPECT_EQ(_T("C:\\"), IRecordsLoader::AbsPath(_T("C")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c")));
-    EXPECT_EQ(_T("f:\\"), IRecordsLoader::AbsPath(_T("f")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c:")));
-    EXPECT_EQ(_T("x:\\"), IRecordsLoader::AbsPath(_T("x:")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c:\\")));
-    EXPECT_EQ(_T("f:\\"), IRecordsLoader::AbsPath(_T("f:\\")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c:\\\\")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c:\\\\\\")));
-    EXPECT_EQ(_T("f:\\folder"), IRecordsLoader::AbsPath(_T("f:\\folder")));
-    EXPECT_EQ(_T("c:\\folder\\file"), IRecordsLoader::AbsPath(_T("c:\\folder\\\\file")));
+    EXPECT_EQ(U(""), IRecordsLoader::AbsPath(U(""))); 
+    EXPECT_EQ(U(" "), IRecordsLoader::AbsPath(U(" ")));
+    EXPECT_EQ(U("  "), IRecordsLoader::AbsPath(U("  ")));
+    EXPECT_EQ(U("C:\\"), IRecordsLoader::AbsPath(U("C")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c")));
+    EXPECT_EQ(U("f:\\"), IRecordsLoader::AbsPath(U("f")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c:")));
+    EXPECT_EQ(U("x:\\"), IRecordsLoader::AbsPath(U("x:")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c:\\")));
+    EXPECT_EQ(U("f:\\"), IRecordsLoader::AbsPath(U("f:\\")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c:\\\\")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c:\\\\\\")));
+    EXPECT_EQ(U("f:\\folder"), IRecordsLoader::AbsPath(U("f:\\folder")));
+    EXPECT_EQ(U("c:\\folder\\file"), IRecordsLoader::AbsPath(U("c:\\folder\\\\file")));
 
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c:/")));
-    EXPECT_EQ(_T("f:\\"), IRecordsLoader::AbsPath(_T("f:/")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c://")));
-    EXPECT_EQ(_T("c:\\"), IRecordsLoader::AbsPath(_T("c:///")));
-    EXPECT_EQ(_T("f:\\folder"), IRecordsLoader::AbsPath(_T("f://folder")));
-    EXPECT_EQ(_T("c:\\folder\\file"), IRecordsLoader::AbsPath(_T("c:/folder/file")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c:/")));
+    EXPECT_EQ(U("f:\\"), IRecordsLoader::AbsPath(U("f:/")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c://")));
+    EXPECT_EQ(U("c:\\"), IRecordsLoader::AbsPath(U("c:///")));
+    EXPECT_EQ(U("f:\\folder"), IRecordsLoader::AbsPath(U("f://folder")));
+    EXPECT_EQ(U("c:\\folder\\file"), IRecordsLoader::AbsPath(U("c:/folder/file")));
 
-    string_t val = curr + _T("\\1");
-    EXPECT_EQ(val, IRecordsLoader::AbsPath(_T("1")));
-    val = curr + _T("\\:");
-    EXPECT_EQ(val, IRecordsLoader::AbsPath(_T(":")));
-    val = curr + _T("\\$");
-    EXPECT_EQ(val, IRecordsLoader::AbsPath(_T("$")));
-    val = curr + _T("\\^");
-    EXPECT_EQ(val, IRecordsLoader::AbsPath(_T("^")));
+    string_t val = curr + U("\\1");
+    EXPECT_EQ(val, IRecordsLoader::AbsPath(U("1")));
+    val = curr + U("\\:");
+    EXPECT_EQ(val, IRecordsLoader::AbsPath(U(":")));
+    val = curr + U("\\$");
+    EXPECT_EQ(val, IRecordsLoader::AbsPath(U("$")));
+    val = curr + U("\\^");
+    EXPECT_EQ(val, IRecordsLoader::AbsPath(U("^")));
     val = curr;
-    EXPECT_EQ(curr, IRecordsLoader::AbsPath(_T(".")));
+    EXPECT_EQ(curr, IRecordsLoader::AbsPath(U(".")));
     val = curr;
     val = val.substr(0, val.find_last_of('\\')); // need to remove last dir from path
-    EXPECT_EQ(val, IRecordsLoader::AbsPath(_T("..")));
+    EXPECT_EQ(val, IRecordsLoader::AbsPath(U("..")));
 }
 
 TEST_F(MFTParserBaseTests, Open_1)
 {
     TWinAPIRecordsLoader ldr;
-    ldr.Open(_T("c:")); // generates an exception if not run as Admin
-    ldr.Open(_T("c"));
-    ldr.Open(_T("c:\\testfile"));
+    ldr.Open(U("c:")); // generates an exception if not run as Admin
+    ldr.Open(U("c"));
+    ldr.Open(U("c:\\testfile"));
 }
 
 TEST_F(MFTParserBaseTests, Open_2)
 {
     TWinAPIRecordsLoader ldr;
 
-    EXPECT_THROW(ldr.Open(_T("d:")), std::system_error); 
-    EXPECT_THROW(ldr.Open(_T("f")), std::system_error);
+    EXPECT_THROW(ldr.Open(U("d:")), std::system_error); 
+    EXPECT_THROW(ldr.Open(U("f")), std::system_error);
 
-    EXPECT_THROW(ldr.Open(_T(":")), std::runtime_error);
-    EXPECT_THROW(ldr.Open(_T("\\")), std::runtime_error); // first symbol should be alfa sym
-    EXPECT_THROW(ldr.Open(_T("/")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U(":")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("\\")), std::runtime_error); // first symbol should be alfa sym
+    EXPECT_THROW(ldr.Open(U("/")), std::runtime_error);
 
-    EXPECT_THROW(ldr.Open(_T("::")), std::runtime_error);
-    EXPECT_THROW(ldr.Open(_T("\\\\")), std::runtime_error);
-    EXPECT_THROW(ldr.Open(_T("//")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("::")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("\\\\")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("//")), std::runtime_error);
 
-    EXPECT_THROW(ldr.Open(_T("\\.\\")), std::runtime_error);
-    EXPECT_THROW(ldr.Open(_T("\\\\.\\")), std::runtime_error);
-    EXPECT_THROW(ldr.Open(_T("\\\\.\\\\")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("\\.\\")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("\\\\.\\")), std::runtime_error);
+    EXPECT_THROW(ldr.Open(U("\\\\.\\\\")), std::runtime_error);
 
 }
 
@@ -157,45 +157,45 @@ TEST_F(MFTParserBaseTests, OpenClose_1)
 
     ldr.Close();
 
-    ldr.Open(_T("c:")); // generates an exception if not run as Admin
+    ldr.Open(U("c:")); // generates an exception if not run as Admin
     ldr.Close();
     ldr.Close();
 
-    ldr.Open(_T("c"));
-    ldr.Open(_T("c:\testfile"));
+    ldr.Open(U("c"));
+    ldr.Open(U("c:\testfile"));
     ldr.Close();
 
-    ldr.Open(_T("c"));
-    EXPECT_THROW(ldr.Open(_T("//")), std::runtime_error);
+    ldr.Open(U("c"));
+    EXPECT_THROW(ldr.Open(U("//")), std::runtime_error);
     ldr.Close();
 }
 
 // MFT IDs will be different for different disks, this test linked to one disk only
 TEST_F(MFTParserBaseTests, MFTRecIdByPath_1)
 {
-    TWinAPIRecordsLoader ldr(_T("c:")); // assume that all path are on C:
+    TWinAPIRecordsLoader ldr(U("c:")); // assume that all path are on C:
     TMFTBaseReader ps(ldr);
 
     THArray<std::pair<uint32_t, ci_string>> testData{
-        {0, _T("c:\\$MFT")},
-        {MFT_ROOT_REC_ID, _T("C")}, {MFT_ROOT_REC_ID, _T("C:")}, { MFT_ROOT_REC_ID, _T("C:\\")},
-        {0, _T("")}, {0, _T("\\")}, {MFT_ROOT_REC_ID, _T("C:\"")}, {0, _T("\"")},
-        {0, _T("\\\\\\")}, {0, _T("users")}, { 0, _T("users\\default")},
-        {0, _T("d:")}, {0, _T("d:\\windows")}, { 0, _T("C:\\win")},
-        {0, _T("C:\\windows\\4444\\5555\\5.txt")}, {0, _T("C:\\windows\\windows")},
-        {0, _T("C:\\ProgramFiles")},{0, _T("C:\\Program  Files")},
-        {58663, _T("C:\\windows")}, {58663, _T("c:\\WINDOWS")}, {58663, _T("C:\\WindowS")},
-        {MFT_ROOT_REC_ID, _T("C:WindowS")}, {0, _T("D:WindowS")},
-        {104227, _T("c:\\hiberfil.sys")}, {3239, _T("c:\\pagefile.sys")},
-        {57651, _T("c:\\program files")}, {57651, _T("c:\\Program Files")},
-        {406846, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\")},
-        {406846, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-bisect--helper.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-branch.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-column.exe")},
-        {793004, _T("c:\\Windows\\WinSxS\\amd64_amdgpio2.inf.resources_31bf3856ad364e35_10.0.26100.1_ru-ru_973ad9b5977fab1e\\")},
-        {98425, _T("c:\\Program Files\\Google\\Chrome\\Application")},
-        {98426, _T("c:\\Program Files\\Google\\Chrome\\Application\\SetupMetrics")},
+        {0, U("c:\\$MFT")},
+        {MFT_ROOT_REC_ID, U("C")}, {MFT_ROOT_REC_ID, U("C:")}, { MFT_ROOT_REC_ID, U("C:\\")},
+        {0, U("")}, {0, U("\\")}, {MFT_ROOT_REC_ID, U("C:\"")}, {0, U("\"")},
+        {0, U("\\\\\\")}, {0, U("users")}, { 0, U("users\\default")},
+        {0, U("d:")}, {0, U("d:\\windows")}, { 0, U("C:\\win")},
+        {0, U("C:\\windows\\4444\\5555\\5.txt")}, {0, U("C:\\windows\\windows")},
+        {0, U("C:\\ProgramFiles")},{0, U("C:\\Program  Files")},
+        {58663, U("C:\\windows")}, {58663, U("c:\\WINDOWS")}, {58663, U("C:\\WindowS")},
+        {MFT_ROOT_REC_ID, U("C:WindowS")}, {0, U("D:WindowS")},
+        {104227, U("c:\\hiberfil.sys")}, {3239, U("c:\\pagefile.sys")},
+        {57651, U("c:\\program files")}, {57651, U("c:\\Program Files")},
+        {406846, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\")},
+        {406846, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-bisect--helper.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-branch.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-column.exe")},
+        {793004, U("c:\\Windows\\WinSxS\\amd64_amdgpio2.inf.resources_31bf3856ad364e35_10.0.26100.1_ru-ru_973ad9b5977fab1e\\")},
+        {98425, U("c:\\Program Files\\Google\\Chrome\\Application")},
+        {98426, U("c:\\Program Files\\Google\\Chrome\\Application\\SetupMetrics")},
     };
 
     for (auto p : testData)
@@ -213,37 +213,37 @@ TEST_F(MFTParserBaseTests, MFTRecIdByPath_1)
 // MFT IDs will be different for different disks, this test linked to disk C: only
 TEST_F(MFTParserBaseTests, PathByMFTRecId_1)
 {
-    TWinAPIRecordsLoader ldr(_T("c:")); // assume that all path are on C:
+    TWinAPIRecordsLoader ldr(U("c:")); // assume that all path are on C:
     TMFTBaseReader ps(ldr);
 
     THArray<std::pair<uint32_t, ci_string>> testData
     {
-        {MFT_ROOT_REC_ID, _T("C:")},
-        {0, _T("c:\\$MFT")}, 
-        {1, _T("C:\\$MFTMirr")}, {2, _T("C:\\$LogFile")},
-        {58663, _T("C:\\windows")},
-        {104227, _T("c:\\hiberfil.sys")}, {3239, _T("c:\\pagefile.sys")},
-        {57651, _T("c:\\program files")}, {57651, _T("c:\\Program Files")},
-        {406846, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\bin\\git.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\bin\\git-receive-pack.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-bisect--helper.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-branch.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-column.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-am.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-add.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-log.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-annotate.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-apply.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-cherry.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-clean.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-clone.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-diff.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-help.exe")},
-        {405697, _T("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-version.exe")},
-        {793004, _T("c:\\Windows\\WinSxS\\amd64_amdgpio2.inf.resources_31bf3856ad364e35_10.0.26100.1_ru-ru_973ad9b5977fab1e")},
-        {98425, _T("c:\\Program Files\\Google\\Chrome\\Application")},
-        {98426, _T("c:\\Program Files\\Google\\Chrome\\Application\\SetupMetrics")},
+        {MFT_ROOT_REC_ID, U("C:")},
+        {0, U("c:\\$MFT")}, 
+        {1, U("C:\\$MFTMirr")}, {2, U("C:\\$LogFile")},
+        {58663, U("C:\\windows")},
+        {104227, U("c:\\hiberfil.sys")}, {3239, U("c:\\pagefile.sys")},
+        {57651, U("c:\\program files")}, {57651, U("c:\\Program Files")},
+        {406846, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\bin\\git.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\bin\\git-receive-pack.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-bisect--helper.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-branch.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-column.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-am.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-add.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-log.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-annotate.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-apply.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-cherry.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-clean.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-clone.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-diff.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-help.exe")},
+        {405697, U("c:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git-version.exe")},
+        {793004, U("c:\\Windows\\WinSxS\\amd64_amdgpio2.inf.resources_31bf3856ad364e35_10.0.26100.1_ru-ru_973ad9b5977fab1e")},
+        {98425, U("c:\\Program Files\\Google\\Chrome\\Application")},
+        {98426, U("c:\\Program Files\\Google\\Chrome\\Application\\SetupMetrics")},
         
     };
 
@@ -379,34 +379,30 @@ TEST_F(MFTParserBaseTests, testITEM_INFOReallocateInArray)
 
 TEST_F(MFTParserBaseTests, testTick_1)
 {
-    std::map<std::string, int> mp;
-    int v = mp["fff"];
-    mp["fff"] = 5;
+    EXPECT_FALSE(Ticks::IfExists("tick1"));
+    EXPECT_FALSE(Ticks::IfExists(""));
+    EXPECT_FALSE(Ticks::IfExists("t"));
 
-    EXPECT_FALSE(Ticks::IfExists(_T("tick1")));
-    EXPECT_FALSE(Ticks::IfExists(_T("")));
-    EXPECT_FALSE(Ticks::IfExists(_T("t")));
-
-    Ticks::Start(_T("tick1"));
-    EXPECT_TRUE(Ticks::IfExists(_T("tick1")));
-    EXPECT_FALSE(Ticks::IfExists(_T("tick2")));
-    EXPECT_FALSE(Ticks::IfExists(_T("")));
+    Ticks::Start("tick1");
+    EXPECT_TRUE(Ticks::IfExists("tick1"));
+    EXPECT_FALSE(Ticks::IfExists("tick2"));
+    EXPECT_FALSE(Ticks::IfExists(""));
 
     Ticks::Clear();
     
-    EXPECT_FALSE(Ticks::IfExists(_T("tick1")));
-    EXPECT_FALSE(Ticks::IfExists(_T("tick2")));
-    EXPECT_FALSE(Ticks::IfExists(_T("")));
+    EXPECT_FALSE(Ticks::IfExists("tick1"));
+    EXPECT_FALSE(Ticks::IfExists("tick2"));
+    EXPECT_FALSE(Ticks::IfExists(""));
 
-    Ticks::Finish(_T("missing_tick"));
+    Ticks::Finish("missing_tick");
     
-    EXPECT_TRUE(Ticks::IfExists(_T("missing_tick")));
-    EXPECT_FALSE(Ticks::IfExists(_T("tick2")));
-    EXPECT_FALSE(Ticks::IfExists(_T("")));
+    EXPECT_TRUE(Ticks::IfExists("missing_tick"));
+    EXPECT_FALSE(Ticks::IfExists("tick2"));
+    EXPECT_FALSE(Ticks::IfExists(""));
 
-    auto t = Ticks::GetTick(_T("missing_tick")); // missing tick
-    t = Ticks::GetTick(_T("tick1")); // missing tick
-    t = Ticks::GetTick(_T("")); // missing tick
+    auto t = Ticks::GetTick("missing_tick"); // missing tick
+    t = Ticks::GetTick("tick1"); // missing tick
+    t = Ticks::GetTick(""); // missing tick
 
 
 }
