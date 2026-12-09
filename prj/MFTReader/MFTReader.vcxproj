@@ -45,6 +45,7 @@
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
+    <UseOfMfc>false</UseOfMfc>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
@@ -209,6 +210,7 @@
     <ClInclude Include="..\..\include\FileLevel.h" />
     <ClInclude Include="..\..\include\Functions.h" />
     <ClInclude Include="..\..\include\Loaders.h" />
+    <ClInclude Include="..\..\include\MFT.h" />
     <ClInclude Include="..\..\include\MFTReader.h" />
     <ClInclude Include="..\..\include\NTFS.h" />
     <ClInclude Include="..\..\include\Readers.h" />
