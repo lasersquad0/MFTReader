@@ -21,9 +21,9 @@
 #include "cli/DefaultParser.h"
 #include "Readers.h"
 #include "MFTReader.h"
+#include "Utils.h"
 
-
-#define DEFAULT_VOLUME "C:"
+#define DEFAULT_VOLUME U("C:")
 
 int _tmain(int argc, TCHAR* argv[])
 {
@@ -31,15 +31,34 @@ int _tmain(int argc, TCHAR* argv[])
     _CrtMemState s1, s2, s3;
     _CrtMemCheckpoint(&s1); // Take a snapshot at the start of main()
 
+
+    /*
+    std::string res = std::locale("").name();
+    std::cout << res << std::endl;
+    wchar_t buf[LOCALE_NAME_MAX_LENGTH];
+    GetUserDefaultLocaleName(buf, LOCALE_NAME_MAX_LENGTH);
+    
+    std::string result;
+    for (int i = 0; buf[i] != L'\0'; ++i) {
+        result.push_back(static_cast<char>(buf[i]));
+    }
+    std::cout << result << std::endl;
+    */
+
+    SetConsoleOutputCP(CP_UTF8);
     //allows russian text printed in console
-    std::locale::global(std::locale("ru_RU.UTF-8"));
-    std::wcout.imbue(std::locale());
-    //std::cout.imbue(std::locale());
+    //std::locale loc("ru_RU");
+   // MFT::GLocale = std::locale(std::locale(std::locale("ru_RU"), new MFT::MyGroupSeparator<char>()), new MFT::MyGroupSeparator<wchar_t>()); // add two facets into locale
 
-    std::wcout << std::endl << "MFTReader shows useful information about your NTFS file system." << std::endl << std::endl;
+    std::locale::global(MFT::GetLoc()); 
+    //cout_t.imbue(MFT::GetLoc());
+    std::cout.imbue(MFT::GetLoc());
 
-    InitLogger();
-    LogEngine::Logger& logger = LogEngine::GetLogger(MFT_LOGGER_NAME);
+    std::cout << std::endl << MFT::APP_NAME << " shows useful information about your NTFS file system." << std::endl << std::endl;
+
+    InitLogger(); // Imbues locale into logger
+
+    GET_LOGGER;
     assert(logger.SinkCount() > 0); // make sure that we've got properly configured logger
 
     logger.Debug("--------------- START --------------");
@@ -60,7 +79,7 @@ int _tmain(int argc, TCHAR* argv[])
 
     if (!defaultParser.Parse(&options, &cmd, argv, argc))
     {
-        logger.Error(wtos(_T("Error. ") + defaultParser.GetLastError() + _T("\n")));
+        logger.Error(wtos(U("Error. ") + defaultParser.GetLastError() + U("\n")));
         PrintUsage(options);
         return 1;
     }
@@ -78,7 +97,7 @@ int _tmain(int argc, TCHAR* argv[])
 
         if (cmd.HasOption(OPT_R)) // info about one MFT record requested
         {
-            string_t volume = cmd.GetOptionValue(OPT_R, 1, _T(DEFAULT_VOLUME));
+            string_t volume = cmd.GetOptionValue(OPT_R, 1, DEFAULT_VOLUME);
             auto mftRecID = StringToMFTRecID(cmd.GetOptionValue(OPT_R, 0));
 
             auto absPath = IRecordsLoader::AbsPath(volume);
@@ -87,15 +106,15 @@ int _tmain(int argc, TCHAR* argv[])
             if (IRecordsLoader::IsPath(absPath)) //TODO shall we check here that path refered by absPath really exist?
             {
                 ldr = new TFileImageRecordsLoader(absPath);
-                cout_t << std::format(_T("Information about MFT record ID: #{} on disk image file: {}"), mftRecID, convert_string<char_t>(ldr->GetVolumeData().Name)) << std::endl;
+                std::cout << std::format("Information about MFT record ID: #{} on disk image file: {}", mftRecID, wtos(ldr->GetVolumeData().Name)) << std::endl;
             }
             else
             {
                 ldr = new TWinAPIRecordsLoader(absPath);
-                cout_t << std::format(_T("Information about MFT record ID: #{} on volume: {}"), mftRecID, convert_string<char_t>(ldr->GetVolumeData().Name)) << std::endl;
+                std::cout << std::format("Information about MFT record ID: #{} on volume: {}", mftRecID, wtos(ldr->GetVolumeData().Name)) << std::endl;
             }
 
-            cout_t << std::endl;
+            std::cout << std::endl;
 
             TMFTBaseReader rdr(*ldr);        
             MFT_REF MFTRef{ mftRecID };
@@ -108,12 +127,12 @@ int _tmain(int argc, TCHAR* argv[])
             }
             else
             {
-                cout_t << std::format(_T("MFT record #{} contains the following files:"), mftRecID) << std::endl;
+                std::cout << std::format("MFT record #{} contains the following files:", mftRecID) << std::endl;
 
                 uint num = 1;
                 for (auto& pth : paths)
                 {
-                    rdr.Out() << std::format(_T("#{} {}"), num++, convert_string<char_t>(pth)) << std::endl;
+                    rdr.Out() << std::format("#{} {}", num++, wtos(pth)) << std::endl;
                 }
 
                 //logger.SetLogLevel(LogEngine::Levels::llDebug);
@@ -135,45 +154,49 @@ int _tmain(int argc, TCHAR* argv[])
             auto mftRecID = rdr.MFTRecIdByPath(path.c_str());
             if (mftRecID)
             {
-                //logger.SetLogLevel(LogEngine::Levels::llDebug);
+                const uint32_t FW = 17; // field width for this ection of data
 
-                cout_t << std::format(_T("{:<{}}: {}"), _T("Info about file"), 17, path) << std::endl;
-                cout_t << std::format(_T("{:<{}}: {}"), _T("MFT Record"), 17, toStringSep(mftRecID.value())) << std::endl;
-
+                std::cout << std::format("{:<{}}: {}", "Info About Item", FW, wtos(path)) << std::endl;
+                std::cout << std::format("{:<{}}: {}", "MFT Record ID", FW, mftRecID.value()) << std::endl;
+                
                 MFT_REF MFTRef{ mftRecID.value()};
                 THArray<std::wstring> paths;
 
                 // this call fills IRecordLoader::FMFTRecCache with values (only when MFTRef has ATTR_LIST attr)
                 auto res = rdr.PathByMFTRecID(MFTRef, paths);
                 if (res != TErrorCode::Success)
-                    logger.ErrorFmt("Error getting path by MFT record ID ({}).", mftRecID.value());
+                    logger.ErrorFmt("Error getting path by MFT record ID ({}). Error: {}.", mftRecID.value(), ErrorCodeNames[(uint8_t)res]);
                 
-                cout_t << std::format(_T("{:<{}}: "), _T("Alternate paths"), 17); // no need std::endl here
+                std::cout << std::format("{:<{}}: ", "Alternate paths", FW); // no need std::endl here
+
+                assert(paths.Count() > 0);
+                //assert((paths.Count() > 1) || ((paths.Count() == 1) && (paths[0] == path)));
 
                 //uint num = 1;
                 for (auto& pth : paths)
                 {
-                    cout_t << convert_string<char_t>(pth) << std::endl;
-                    cout_t << std::format(_T("{:<{}}"), _T(""), 19);
+                    std::cout << wtos(pth) << std::endl;
+                    std::cout << std::format("{:<{}}", "", FW + 2);
                 }
 
-                cout_t << std::endl;
+                std::cout << std::endl;
                 
                 // this call parses the same MFTRef record again and uses data from IRecordLoader::FMFTRecCache (only if MFTRef has ATTR_LIST attr)
                 res = rdr.PrintMFTRecord(MFTRef);
 
                 if (res != TErrorCode::Success)
-                    logger.Error("Error reading info about MFT record specified by path.");
+                    logger.ErrorFmt("Error reading info about MFT record specified by path: {}.", ErrorCodeNames[(uint8_t)res]);
             }
             else
             {
-                cout_t << "Specified path is incorrect." << std::endl;
+                logger.ErrorFmt("Error reading MFT record specified by path: {}.", ErrorCodeNames[(uint8_t)mftRecID.error()]);
+                //cout_t << "Specified path is incorrect." << std::endl;
             }
         }
         else if (cmd.HasOption(OPT_S)) // volume statistics requested.
         {
-            Ticks::Start(_T("FSReadingTime"));
-            string_t volume = cmd.GetOptionValue(OPT_S, 0, _T(DEFAULT_VOLUME));
+            Ticks::Start("FSReadingTime");
+            string_t volume = cmd.GetOptionValue(OPT_S, 0, DEFAULT_VOLUME);
 
             auto absPath = IRecordsLoader::AbsPath(volume);
             
@@ -185,27 +208,27 @@ int _tmain(int argc, TCHAR* argv[])
 
             TMFTStatCollector srdr(*ldr);
 
-            cout_t << _T("Collecting statistic about filesystem ") << convert_string<char_t>(ldr->GetVolumeData().Name) << std::endl << std::endl;
-           // cout_t << _T("Progress:") << std::endl;
+            std::cout << "Collecting statistic about filesystem " << wtos(ldr->GetVolumeData().Name) << std::endl << std::endl;
+           // std::cout << "Progress:" << std::endl;
 
             auto res = srdr.CollectVolumeStat();
             if (res != TErrorCode::Success)
                 logger.Error("Error reading volume files statistics.");
 
-            cout_t << std::endl;
+            std::cout << std::endl;
 
             srdr.ShowVolumeStat();
 
             //ReadDirsV2(vol);
 
-            logger.InfoFmt("File System reading time : {}", MillisecToStr<std::string>(Ticks::Finish(_T("FSReadingTime"))));
+            logger.InfoFmt("File System reading time : {}", MillisecToStr<std::string>(Ticks::Finish("FSReadingTime")));
 
             delete ldr;
         }
         else if (cmd.HasOption(OPT_C)) // volume statistics requested.
         {
-            Ticks::Start(_T("FSReadingTime"));
-            string_t volume = cmd.GetOptionValue(OPT_C, 0, _T(DEFAULT_VOLUME));
+            Ticks::Start("FSReadingTime");
+            string_t volume = cmd.GetOptionValue(OPT_C, 0, DEFAULT_VOLUME);
 
             auto absPath = IRecordsLoader::AbsPath(volume);
 
@@ -218,20 +241,20 @@ int _tmain(int argc, TCHAR* argv[])
             TMFTSearchReader srchrdr(*ldr);
             srchrdr.ReadDirsV1();
 
-            logger.InfoFmt("File System reading time : {}", MillisecToStr<std::string>(Ticks::Finish(_T("FSReadingTime"))));
+            logger.InfoFmt("File System reading time : {}", MillisecToStr<std::string>(Ticks::Finish("FSReadingTime")));
 
             delete ldr;
         }
         else if (cmd.HasOption(OPT_T))
         {
-            TWinAPIRecordsLoader ldr(_T("C"));
+            TWinAPIRecordsLoader ldr(U("C"));
             TMFTBaseReader rdr(ldr);
 
             //rdr.FillAttrCollection()
         }
         else
         {
-            cout_t << "Incorrect command line argument specified." << std::endl;
+            std::cout << "Incorrect command line argument specified." << std::endl;
         }
 
         //logger.Debug("-----------------FINISH-------------------");
@@ -243,67 +266,88 @@ int _tmain(int argc, TCHAR* argv[])
     }
     catch (std::runtime_error& ex)
     {
-        logger.ErrorFmt("MFTReader Error: {}", ex.what());
+        logger.ErrorFmt("{} Error: {}", MFT::APP_NAME, ex.what());
+        return 1;
     }
     catch (std::exception& ex)
     {
-        logger.ErrorFmt("MFTReader Error: {}", ex.what());
+        logger.ErrorFmt("{} Error: {}", MFT::APP_NAME, ex.what());
+        return 1;
     }
     catch (...)
     {
-        logger.Error("MFTReader error: UNKNOWN.");
+        logger.ErrorFmt("{} error: UNKNOWN.", MFT::APP_NAME);
+        return 1;
     }
+
+    return 0;
 }
 
 
 
 void PrintUsage(COptionsList& options)
 {
-    cout_t << CHelpFormatter::Format(_T("MFTReader"), &options) << std::endl;
+    std::cout << wtos(CHelpFormatter::Format(convert_string<char_t>(MFT::APP_EXE_NAME), &options)) << std::endl;
 }
 
 void DefineOptions(COptionsList& options)
 {
     COption mm;
-    mm.ShortName(OPT_R).LongName(_T("record")).Descr(_T("Display information about MFT record. First argument is MFT record ID, second argument - volume name (if omitted default volume c:\\ is used).")).Required(false).NumArgs(2).RequiredArgs(1);
+    mm.ShortName(OPT_R).LongName(U("record")).Descr(U("Display information about MFT record. First argument is MFT record ID, \nsecond argument - volume name (if omitted default volume c:\\ is used).")).Required(false).NumArgs(2).RequiredArgs(1);
     options.AddOption(mm);
 
     COption pp;
-    pp.ShortName(OPT_P).LongName(_T("path")).Descr(_T("Display information about file/directory by specified path.")).Required(false).NumArgs(1).RequiredArgs(1);
+    pp.ShortName(OPT_P).LongName(U("path")).Descr(U("Display information about file/directory by specified path.")).Required(false).NumArgs(1).RequiredArgs(1);
     options.AddOption(pp);
 
     COption ss;
-    ss.ShortName(OPT_S).LongName(_T("stat")).Descr(_T("Show interesting volume/disk statistics.")).Required(false).NumArgs(1).RequiredArgs(0);
+    ss.ShortName(OPT_S).LongName(U("stat")).Descr(U("Show interesting volume/disk statistics.")).Required(false).NumArgs(1).RequiredArgs(0);
     options.AddOption(ss);
 
     COption cc;
-    cc.ShortName(OPT_C).LongName(_T("cache")).Descr(_T("Build cache for file search and show some statistics.")).Required(false).NumArgs(1).RequiredArgs(0);
+    cc.ShortName(OPT_C).LongName(U("cache")).Descr(U("Build cache for file search and show some statistics.")).Required(false).NumArgs(1).RequiredArgs(0);
     options.AddOption(cc);
 
-    options.AddOption(OPT_T, _T("test"), _T("For testing purposes."), 0, false);
+    options.AddOption(OPT_T, U("test"), U("For testing purposes."), 0, false);
 }
 
-#define MFT_LOG_CFG_FILENAME "MFTReader.lfg"
-#define MFT_LOG_FILENAME "LogMFTReader.log"
+static void InitDefaultLogger()
+{
+    std::shared_ptr<LogEngine::Sink> consoleSink(DBG_NEW LogEngine::StdoutSinkST("consolesink"));
+    consoleSink->SetPattern("%MSG%");
+    consoleSink->SetLogLevel(LogEngine::llError); // show error messages only on console
+
+    std::shared_ptr<LogEngine::Sink> fileSink(DBG_NEW LogEngine::FileSinkST("file_sink", MFT::LOG_FILENAME));
+    fileSink->SetLogLevel(LogEngine::llInfo);
+
+    LogEngine::Logger& logger = LogEngine::GetMultiLogger(MFT::LOGGER_NAME, { fileSink, consoleSink });
+    //logger.SetAsyncMode(true);//TODO uncomment to increase performance, also change sinks from ST to MT
+    logger.SetLogLevel(LogEngine::llInfo, false); // do not overwrite sink's log levels.
+    logger.Imbue(MFT::GetLoc());
+}
 
 void InitLogger()
 {
     // if MFTReader.lfg exists load loggers from that file
-    if (std::filesystem::exists(MFT_LOG_CFG_FILENAME))
+    if (std::filesystem::exists(MFT::LFG_FILENAME))
     {
-        LogEngine::InitFromFile(MFT_LOG_CFG_FILENAME);
+        try
+        {
+            LogEngine::InitFromFile(MFT::LFG_FILENAME);
+
+            if (!LogEngine::LoggerExist(MFT::LOGGER_NAME))
+                throw LogEngine::FileException(std::format("Logger '{}' is not found in '{}' file", MFT::LOGGER_NAME, MFT::LFG_FILENAME));
+
+            GET_LOGGER;
+            logger.Imbue(MFT::GetLoc());
+        }
+        catch (LogEngine::FileException&)
+        {
+            InitDefaultLogger();
+        }
     }
     else // otherwise configure loggers in code 
     {
-        std::shared_ptr<LogEngine::Sink> consoleSink(DBG_NEW LogEngine::StdoutSinkST("consolesink"));
-        consoleSink->SetPattern("%MSG%");
-        consoleSink->SetLogLevel(LogEngine::llError); // show error messages only on console
-
-        std::shared_ptr<LogEngine::Sink> fileSink(DBG_NEW LogEngine::FileSinkST("file_sink", MFT_LOG_FILENAME));
-        fileSink->SetLogLevel(LogEngine::llInfo);
-
-        LogEngine::Logger& logger = LogEngine::GetMultiLogger(MFT_LOGGER_NAME, { fileSink, consoleSink });
-        //logger.SetAsyncMode(true);//TODO uncomment to increase performance, also change sinks from ST to MT
-        logger.SetLogLevel(LogEngine::llInfo, false); // do not overwrite sink's log levels.
+        InitDefaultLogger();
     }
 }
