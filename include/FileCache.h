@@ -19,8 +19,8 @@ constexpr uint32_t MAX_DIRS_SMALL = 10'000; // for average levels
 constexpr uint32_t MAX_DIRS_BIG = 200'000;  // for large levels
 
 // to save memory and minimise reallocation.
-// this is hiw number of files is usually distributes across levels
-// used for initial memory alocation for easch level
+// this is how number of files is usually distributes across levels
+// used for initial memory alocation for each level
 constexpr uint32_t MAX_DIRS[MAX_DIR_LEVELS]{
 						MAX_DIRS_TINY, MAX_DIRS_TINY, MAX_DIRS_TINY,
 						MAX_DIRS_BIG, MAX_DIRS_BIG, MAX_DIRS_BIG, MAX_DIRS_BIG, MAX_DIRS_BIG, MAX_DIRS_BIG,
@@ -140,12 +140,12 @@ public:
 	// Saves all cache item names into text file fileName, one item per line
 	// Item names are converted from std::wstring into std::string before saved into the file
 	// If file exists it will be overwriten
-	void SaveTo(const std::string fileName)
+	void SaveTo(const std::string& fileName)
 	{
 		LogEngine::TFileStream fout(fileName, LogEngine::TFileMode::fmWriteTrunc);
 
-		using ManipType = std::ostream& (*)(std::ostream&);
-		fout << "Total Items Count: " << toStringSep<std::string, uint32_t>(TotalCount()) << static_cast<ManipType>(std::endl); //EndLine;
+		//using ManipType = std::ostream& (*)(std::ostream&);
+		fout << "Total Items Count: " << TotalCount() << LogEngine::endl; //static_cast<ManipType>(std::endl); //EndLine;
 
 		for (auto level : FCacheData)
 		{
@@ -154,9 +154,9 @@ public:
 			{
 				std::wstring fn(sitem->Name(), sitem->FileAttr.FileNameLen);
 				if (sitem->IsDir())
-					fout << wtos(fn) << '\\' << static_cast<ManipType>(std::endl);//EndLine;
+					fout << wtos(fn) << '\\' << LogEngine::endl; //static_cast<ManipType>(std::endl);//EndLine;
 				else
-					fout << wtos(fn) << static_cast<ManipType>(std::endl); //EndLine;
+					fout << wtos(fn) << LogEngine::endl; //static_cast<ManipType>(std::endl); //EndLine;
 				sitem = level->Next(sitem);
 			} while (!level->IsEnd(sitem));
 		}
@@ -174,7 +174,7 @@ public:
 			{
 				std::wstring fn(sitem->Name(), sitem->FileAttr.FileNameLen);
 				
-				array.AddValue(std::format(_T("{} {}"), sitem->FMFTRecID.sId.low, convert_string<char_t>(fn)));
+				array.AddValue(std::format(U("{} {}"), sitem->FMFTRecID.sId.low, convert_string<char_t>(fn)));
 				/*if (sitem->IsDir())
 					array.AddValue(fn + L"\\");
 				else
@@ -208,21 +208,21 @@ public:
 
 	void PrintLevelsStat()
 	{
-		std::cout << std::endl << "STATISTIC BY LEVELS" << std::endl;
+		std::cout << std::endl << "Статистика BY LEVELS" << std::endl;
 
 		std::cout << "Levels Count: " << FCacheData.Count() << std::endl;
 
 		size_t i = 0, sum = 0;
 		for (auto level : FCacheData)
 		{
-			std::cout << "Level" << std::left << std::setw(3) << i << ":" << std::right << std::setw(9) << level->Count() << std::endl;
+			std::cout << MFT::Format("Level{:<3}:{:>9L}", i, level->Count()) << std::endl;
 			i++;
 			sum += level->Count();
 		}
 
 		std::cout << std::endl << "SUMM of Levels : " << sum << std::endl << std::endl;
 	}
-
+	
 
 
 	/*
