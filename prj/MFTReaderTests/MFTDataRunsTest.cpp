@@ -102,6 +102,6 @@ TEST_P(MFTDataRunDecodeTest, DecodeDataRuns_1)
     file.close();
 };
 
-INSTANTIATE_TEST_CASE_P(DecodeDataRuns1, MFTDataRunDecodeTest, testing::Values(_T(TEST_DATA_DIR "DataRuns1.txt"), _T(TEST_DATA_DIR "DataRuns2.txt")));
+INSTANTIATE_TEST_CASE_P(DecodeDataRuns1, MFTDataRunDecodeTest, testing::Values(U(TEST_DATA_DIR "DataRuns1.txt"), U(TEST_DATA_DIR "DataRuns2.txt")));
 //INSTANTIATE_TEST_CASE_P(DecodeDataRuns2, MFTDataRunDecodeTest, testing::Values(_T(TEST_DATA_DIR "DataRuns2.txt")));
 
