@@ -153,9 +153,9 @@ public:
 }; //TMFTPlainRecordsLoader
 
 
-#define COMPRESSED_SPARSE_FILE _T(TEST_DATA_DIR "compressed_sparse.mft")
-#define DELETED_FILE           _T(TEST_DATA_DIR "deleted.mft")
-#define DIFFERENT_LA_FILE      _T(TEST_DATA_DIR "different_la.mft")
+#define COMPRESSED_SPARSE_FILE U(TEST_DATA_DIR "compressed_sparse.mft")
+#define DELETED_FILE           U(TEST_DATA_DIR "deleted.mft")
+#define DIFFERENT_LA_FILE      U(TEST_DATA_DIR "different_la.mft")
 
 class MFTPlainRecordsTest : public MFTStringParamTest
 {
@@ -289,11 +289,11 @@ TEST_P(MFTPlainRecordsTest, GetMFTRecIdByPath_1)
     TMFTBaseReader ps(ldr);
    
     THArray<std::pair<uint32_t, ci_string>> testData{
-        {0, _T("c:\\$MFT")},
-        {MFT_ROOT_REC_ID, _T("C")}, {MFT_ROOT_REC_ID, _T("C:")}, { MFT_ROOT_REC_ID, _T("C:\\")},
-        {0, _T("")}, {0, _T("\\")}, {MFT_ROOT_REC_ID, _T("C:\"")}, {0, _T("\"")},
-        {0, _T("\\\\\\")}, {0, _T("users")}, { 0, _T("users\\default")},
-        {0, _T("d:")}, {0, _T("d:\\windows")}, { 0, _T("C:\\win")},
+        {0, U("c:\\$MFT")},
+        {MFT_ROOT_REC_ID, U("C")}, {MFT_ROOT_REC_ID, U("C:")}, { MFT_ROOT_REC_ID, U("C:\\")},
+        {0, U("")}, {0, U("\\")}, {MFT_ROOT_REC_ID, U("C:\"")}, {0, U("\"")},
+        {0, U("\\\\\\")}, {0, U("users")}, { 0, U("users\\default")},
+        {0, U("d:")}, {0, U("d:\\windows")}, { 0, U("C:\\win")},
     };
 
     for (auto p : testData)
@@ -316,13 +316,13 @@ TEST_P(MFTPlainRecordsTest, GetPathByMFTRecId_1)
 
     THArray<std::pair<uint32_t, ci_string>> testData
     {
-        {MFT_ROOT_REC_ID, _T("C:")},
-        {0, _T("c:\\$MFT")},
-        {1, _T("C:\\$MFTMirr")}, {2, _T("C:\\$LogFile")},
-        {3, _T("C:\\$Volume")},
-        {4, _T("c:\\$AttrDef")}, {6, _T("c:\\$Bitmap")},
-        {57651, _T("NOT_FOUND")},
-        {406846, _T("NOT_FOUND")},
+        {MFT_ROOT_REC_ID, U("C:")},
+        {0, U("c:\\$MFT")},
+        {1, U("C:\\$MFTMirr")}, {2, U("C:\\$LogFile")},
+        {3, U("C:\\$Volume")},
+        {4, U("c:\\$AttrDef")}, {6, U("c:\\$Bitmap")},
+        {57651, U("NOT_FOUND")},
+        {406846, U("NOT_FOUND")},
     };
 
     for (auto p : testData)
@@ -334,7 +334,7 @@ TEST_P(MFTPlainRecordsTest, GetPathByMFTRecId_1)
         if (res == TErrorCode::Success)
             EXPECT_TRUE(EXPECT_ONE_OF(p.second, paths));
         else if (res == TErrorCode::NotFound)
-            EXPECT_EQ(ci_string(_T("NOT_FOUND")), p.second);
+            EXPECT_EQ(ci_string(U("NOT_FOUND")), p.second);
         else
             FAIL() << "PathByMFTRecID returned error: " << ErrorCodeNames[(uint8_t)res];
     }
