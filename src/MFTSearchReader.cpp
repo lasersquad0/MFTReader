@@ -792,9 +792,9 @@ void TMFTSearchReaderV2::ReadDirsV2()
 
     auto dirCount = std::count_if(FDirList.begin(), FDirList.end(), [](IFILE_NAME& a) { return a.IsDir(); });
 
-    std::cout << FDirList.Count() + " - total" << std::endl;
-    std::cout << FDirList.Count() - dirCount + " - files" << std::endl; // only files 
-    std::cout << dirCount + " - dirs" << std::endl; // only dirs 
+    std::cout << FDirList.Count() << " - total" << std::endl;
+    std::cout << FDirList.Count() - dirCount << " - files" << std::endl; // only files
+    std::cout << dirCount << " - dirs" << std::endl; // only dirs
 
     /* std::string filename = "ListMFTFile_sortedV2.log";
      LogEngine::TFileStream ff(filename);
