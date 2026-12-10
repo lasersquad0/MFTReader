@@ -6,9 +6,9 @@ namespace MFT
 {
     const inline std::string APP_EXE_NAME = "MFTReader.exe";
     const inline std::string APP_NAME = "MFTReader";
-    const inline std::string LOGGER_NAME = "mftlog";
-    const inline std::string LOG_FILENAME = "LogMFTReader_%PID%.log";
-    const inline std::string LFG_FILENAME = "MFTReader.lfg";
+    inline std::string LOGGER_NAME = "mftlogger"; // three fields below are overwritten by MFTReaderDLL, that is why they are NOT const
+    inline std::string LOG_FILENAME = "LogMFTReader_%PID%.log";
+    inline std::string LFG_FILENAME = "MFTReader.lfg";
     //inline LogEngine::Logger& GetLogger()
     //{
     //    return LogEngine::GetLogger(LOGGER_NAME);
