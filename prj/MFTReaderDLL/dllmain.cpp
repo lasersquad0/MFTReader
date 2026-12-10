@@ -2,60 +2,85 @@
 
 #include "framework.h"
 
+#define MFTDLL_LOG_FILENAME "LogMFTReaderDLL_%PID%.log"
+#define MFTDLL_LFG_FILENAME "MFTReaderDLL.lfg"
+#define MFTDLL_LOGGER_NAME  "MFTLoggerDLL"
+#define MFTDLL_MODULE_NAME  "MFTReaderDLL"
+
+static void InitDefaultLogger(const std::string& logFileName)
+{
+    using namespace LogEngine;
+    auto& logger = GetLogger(MFT::LOGGER_NAME);
+    std::shared_ptr<FileLockSinkST> sink(new FileLockSinkST("filelocksink", logFileName));
+    logger.AddSink(sink);
+    // logger.SetAsyncMode(true);
+    logger.SetLogLevel(LogEngine::llInfo);
+    logger.Imbue(MFT::GetLoc());
+    logger.Info(MFTDLL_MODULE_NAME " LogEngine STARTED");
+}
+
 static void InitLogger()
 {
     try
     {
-        // when run when windows starts current_dir=Windows/System32 or similar. 
-        // DLL cannot create log file in this directory, that is why we get DLL folder and create log file there
-        // it is assumed that DLL is located in a folder where it is possible to create log file
-        std::string exepath;
-        exepath.resize(MAX_PATH);
-        DWORD res = GetModuleFileNameA(nullptr, exepath.data(), (DWORD)exepath.size()); // retrieve path to current .exe file
+        // When run when windows starts current_dir=Windows/System32 or similar. 
+        // DLL cannot create log file in this directory, that is why we get folder where .exe file located and and create log file there
+        // It is assumed that .exe is located in a folder where it is possible to create log file
+        std::string exePath;
+        exePath.resize(MAX_PATH);
+        DWORD res = GetModuleFileNameA(nullptr, exePath.data(), (DWORD)exePath.size()); // retrieve path to current .exe file
         UNREFERENCED_PARAMETER(res);
         assert(res > 0);
 
-        exepath = ExtractFileDir(exepath);
-        //OutputDebugStringA(dllpath.c_str());
+        exePath = ExtractFileDir(exePath);
+        //OutputDebugStringA(exePath.c_str());
         
         // if MFTReaderDLL.lfg exists load loggers from that file
-        if (std::filesystem::exists(exepath + "MFTReaderDLL.lfg"))
+        if (std::filesystem::exists(exePath + MFT::LFG_FILENAME))
         {
-            LogEngine::InitFromFile(exepath + "MFTReaderDLL.lfg");
+            try
+            {
+                LogEngine::InitFromFile(exePath + MFT::LFG_FILENAME);
+
+                if (!LogEngine::LoggerExist(MFT::LOGGER_NAME))
+                    throw LogEngine::FileException(std::format("Logger '{}' is not found in '{}' file", MFT::LOGGER_NAME, MFT::LFG_FILENAME));
+
+                GET_LOGGER;
+                logger.Imbue(MFT::GetLoc());
+            }
+            catch (LogEngine::FileException&)
+            {
+                // error loading .lfg file or required logger is not found then configure logger in code
+                InitDefaultLogger(exePath + MFT::LOG_FILENAME);
+            }
         }
-        else // otherwise configure loggers in code 
+        else // otherwise configure logger in code 
         {            
-            using namespace LogEngine;
-            auto& logger = GetLogger(MFT::LOGGER_NAME);
-            std::shared_ptr<FileLockSinkST> sink(new FileLockSinkST("filelocksink", exepath + "LogMFTReaderDLL.log"));
-            logger.AddSink(sink);
-           // logger.SetAsyncMode(true);
-            logger.SetLogLevel(LogEngine::llInfo);
-            logger.Info("LogEngine STARTED");
+            InitDefaultLogger(exePath + MFT::LOG_FILENAME);
         }
     }
     // catching various LogEngine exceptions
     catch (std::runtime_error& ex)
     {
-        OutputDebugStringA((std::string("MFTReaderDLL runtime_error. ") + ex.what()).c_str());
+        OutputDebugStringA((std::string(MFTDLL_MODULE_NAME " runtime_error. ") + ex.what()).c_str());
         throw ex;
     }
     catch (std::exception& ex)
     {
-        OutputDebugStringA((std::string("MFTReaderDLL std::exception. ") + ex.what()).c_str());
+        OutputDebugStringA((std::string(MFTDLL_MODULE_NAME " std::exception. ") + ex.what()).c_str());
         throw ex;
     }
     catch (...)
     {
-        OutputDebugStringA("MFTReaderDLL error: UNKNOWN.");
+        OutputDebugStringA(MFTDLL_MODULE_NAME " error: UNKNOWN.");
         throw;
     }
 }
 
 static void ShutDownLogger()
 {
-    auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
-    logger.Info("LogEngine STOPPED");
+    GET_LOGGER;
+    logger.Info(MFTDLL_MODULE_NAME " LogEngine STOPPED");
     LogEngine::ShutdownLoggers();
 }
 
@@ -70,12 +95,18 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
         case DLL_PROCESS_ATTACH:
         {
             //THIS_DLL_HANDLE = hModule;
+            
+            //first thing initialise global variables for logger
+            MFT::LOGGER_NAME  = MFTDLL_LOGGER_NAME;
+            MFT::LOG_FILENAME = MFTDLL_LOG_FILENAME;
+            MFT::LFG_FILENAME = MFTDLL_LFG_FILENAME;
 
-            std::string s = "DLL_PROCESS_ATTACH. hModule: " + std::to_string((uint64_t)hModule);
+            std::string s = std::format("DLL_PROCESS_ATTACH. hModule: {}", (uint64_t)hModule);
             OutputDebugStringA(s.c_str());
     
             InitLogger();
-            auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
+            GET_LOGGER;
+            //auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
 
             OutputDebugStringA("After InitLogger.");
 
@@ -89,7 +120,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
             break;
         case DLL_PROCESS_DETACH:
         {
-            auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
+            GET_LOGGER;
             std::string s = "DLL_PROCESS_DETACH. hModule: " + std::to_string((uint64_t)hModule);
             OutputDebugStringA(s.c_str());
 
@@ -105,22 +136,22 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
     // catching various exceptions
     catch (std::runtime_error& ex)
     {
-        auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
-        logger.ErrorFmt("MFTReaderDLL runtime_error. {}", ex.what());
-        return 1;
+        GET_LOGGER;
+        logger.ErrorFmt(MFTDLL_MODULE_NAME " runtime_error. {}", ex.what());
+        return TRUE; // tell the system that DLL loaded successfully, otherwise start of .exe file that loads this DLL will fail.
     }
     catch (std::exception& ex)
     {
-        auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
-        logger.ErrorFmt("MFTReaderDLL runtime_error. {}", ex.what());
-        return 1;
+        GET_LOGGER;
+        logger.ErrorFmt(MFTDLL_MODULE_NAME " runtime_error. {}", ex.what());
+        return TRUE; // tell the system that DLL loaded successfully
     }
     catch (...)
     {
-        auto& logger = LogEngine::GetLogger(MFT::LOGGER_NAME);
-        logger.Error("MFTReaderDLL runtime_error: UNKNOWN.");
+        GET_LOGGER;
+        logger.Error(MFTDLL_MODULE_NAME " runtime_error: UNKNOWN.");
 
-        return 1;
+        return TRUE; // tell the system that DLL loaded successfully
     }
 
     return TRUE;
