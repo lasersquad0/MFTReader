@@ -1,11 +1,17 @@
-/* 
+﻿/* 
 *   Various useful strings utilites. 
 * 
 */
 
 #pragma once
 
-#ifdef WIN32
+#ifndef SU_WIN32
+#if defined(WIN32) || defined(_WIN32)
+#define SU_WIN32
+#endif
+#endif
+
+#ifdef SU_WIN32
 // this is to remove defines min, max in windows headers because they conflict with std::min std::max 
 #define NOMINMAX
 #include <windows.h>
@@ -63,7 +69,7 @@ std::wstring ExtractFileExt(const std::wstring& FileName);
 std::string StripFileExt(const std::string& FileName);
 std::wstring StripFileExt(const std::wstring& FileName);
 
-#ifndef WIN32
+#ifndef SU_WIN32
 static std::string WideToUTF8(const std::wstring& ws)
 {
     std::string result;
@@ -132,7 +138,7 @@ std::string wtos(const WSTRING& wstr)
     {
         if (wstr.size() == 0) return "";
 
-#ifdef WIN32
+#ifdef SU_WIN32
         int len = WideCharToMultiByte(CP_UTF8, 0 /*WC_NO_BEST_FIT_CHARS*/, wstr.data(), (int)wstr.length(), nullptr, 0, nullptr, nullptr);
 
         if (len == 0)
@@ -168,7 +174,7 @@ std::wstring stow(const STRING& str)
     }
     else
     {
-#ifdef WIN32
+#ifdef SU_WIN32
         if (str.size() == 0) return L"";
 
         int bufferSize = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, nullptr, 0); // Get the required buffer size
