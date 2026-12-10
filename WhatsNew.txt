@@ -1,0 +1,38 @@
+**************************************************************************
+Project name:                 MFT Reader
+
+Maintainers:     Andrey Romanchenko <lasersquad@tut.by>
+               
+Description: 
+  List of changes, new features and fixes groupped by the release date.
+
+**************************************************************************
+
+[+] means "added"
+[-] means "removed"
+[*] means "fixed" or "modified"
+
+**************************************************************************
+
+2027- XXXXX v1.01
+[*] Formatted output migrated from std::wcout to std::cout
+[*] Formatted output uses localised std::format where possible. Thouthands separator has set to "'".
+[*] Used latest version of LogEngine library v1.06
+[*] Error messages now contain more information about error reason.
+ 
+
+2026-Sep-04 v1.00
+What MFTReader can do:
+ * Read single file/folder information by path. Show all NTFS attributes and much more. 
+ * Read single file/folder information by MFT record ID. Show all NTFS attributes and much more.
+ * Read entire NTFS filesystem (all files and folders, their attributes, without file data) and 
+   build statistic that cannot be built with using other methods
+
+The statistic includes:
+ * number of hard links for file
+ * number of names assigned to the file/folder (you will discover many interesting things here!)
+ * number and names of all data streams assigned to file/folder (very interesting too)
+ * number of NTFS attributes that file/folder has (do not mix with file DOS file attributes, NTFS attributes is a different thing)
+ * statistic of files having either resident or non-resident NTFS attributes
+ * number of reparse points for the file/folder
+ * other useful info.
