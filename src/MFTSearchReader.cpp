@@ -677,8 +677,8 @@ void TMFTSearchReader::ReadDirsV1()
     Ticks::Finish("Loading time");
 
 
-    std::cout << std::endl << "Volume root dir size: " << rootDirSize << " bytes" << std::endl;
-    std::cout << "Total Items Count: " << FFileList.TotalCount() << std::endl;
+    std::cout << std::endl << MFT::Format("{:<{}}: {:L} bytes", "Volume root dir size", 21, rootDirSize) << std::endl;
+    std::cout << MFT::Format("{:<{}}: {:L}", "Total Items Count", 21, FFileList.TotalCount()) << std::endl;
 
     FFileList.PrintLevelsStat();
 
