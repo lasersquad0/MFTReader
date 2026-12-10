@@ -6,7 +6,7 @@
 
 #include "../include/string_utils.h"
 
-#ifdef WIN32
+#ifdef SU_WIN32
 // special non-template function for wchar_t*
 //template<>
 std::string wtos(const wchar_t* wstr)
@@ -270,3 +270,6 @@ std::wstring StripFileExt(const std::wstring& FileName)
     else
         return FileName;
 }
+
+
+
