@@ -6,13 +6,9 @@ namespace MFT
 {
     const inline std::string APP_EXE_NAME = "MFTReader.exe";
     const inline std::string APP_NAME = "MFTReader";
-    inline std::string LOGGER_NAME = "mftlogger"; // three fields below are overwritten by MFTReaderDLL, that is why they are NOT const
+    inline std::string LOGGER_NAME = "MFTLogger"; // three fields below are overwritten by MFTReaderDLL, that is why they are NOT const
     inline std::string LOG_FILENAME = "LogMFTReader_%PID%.log";
     inline std::string LFG_FILENAME = "MFTReader.lfg";
-    //inline LogEngine::Logger& GetLogger()
-    //{
-    //    return LogEngine::GetLogger(LOGGER_NAME);
-    //}
 
     template<typename CharT>
     struct MyGroupSeparator : std::numpunct<CharT>
@@ -21,10 +17,10 @@ namespace MFT
         std::string do_grouping() const override { return "\3"; } // group by 3
     };
 
-    // used in std::wcout and in std::format
+    // used in std::cout and in std::format
     inline const std::locale& GetLoc()
     {
-        static std::locale LLocale = std::locale(std::locale(std::locale("ru_RU"), new MFT::MyGroupSeparator<char>()), new MFT::MyGroupSeparator<wchar_t>());
+        static std::locale LLocale = std::locale(std::locale(std::locale::classic(), new MFT::MyGroupSeparator<char>()), new MFT::MyGroupSeparator<wchar_t>());
         return LLocale;
     }
 
