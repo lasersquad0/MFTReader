@@ -15,10 +15,18 @@ Description:
 **************************************************************************
 
 2027- XXXXX v1.01
+[+] Command -r now accepts relative paths and filenames. Current dir will be automatically added to build full path.
 [*] Formatted output migrated from std::wcout to std::cout
-[*] Formatted output uses localised std::format where possible. Thouthands separator has set to "'".
+[*] Formatted output uses localised std::format where possible. Thousands separator has set to "'".
 [*] Used latest version of LogEngine library v1.06
 [*] Error messages now contain more information about error reason.
+[*] MFTReader DLL has its own logger config file MFTReaderDLL.lfg.
+[*] Macro _T() has replaced by U()
+[*] Global parameters like MFT_LOGGER_NAME and others moved into MFT namespace
+[+] Introduced this whatsnew.txt file
+[*] Updated README.md file
+[+] Introduced project MFTReaderDLLBCB for C++ Builder. 
+[*] Changes in code to make it compatible with C++ Builder.
  
 
 2026-Sep-04 v1.00
