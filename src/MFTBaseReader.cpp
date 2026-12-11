@@ -33,14 +33,14 @@ TErrorCode TMFTBaseReader::ProcessAllocDataRuns(DIR_NODE& node, ProcessiBlocksPr
         if (node.Bitmap.Count() == 0)
             logger.Info("[ProcessAllocDataRuns] BITMAP attribite is not present.");
         else
-            logger.DebugFmt("[ProcessAllocDataRuns] BITMAP attribute present, but all bits set zero. Bits count: {}", node.Bitmap.Count() * 64ull);
+            logger.DebugFmt("[ProcessAllocDataRuns] BITMAP attribute present, but all bits set zero. Bits count: {:L}", node.Bitmap.Count() * 64ull);
 
         logger.Debug("---------- END OF PROCESSING ATTR_ALLOC Data Runs ---------");
 
         return TErrorCode::Success;
     }
 
-    logger.DebugFmt("BITMAP Size in 64bit words: {}, Value64: {:#x}", node.Bitmap.Count(), *(uint64_t*)node.Bitmap.GetData());
+    logger.DebugFmt("BITMAP Size in 64bit words: {:L}, Value64: {:#x}", node.Bitmap.Count(), *(uint64_t*)node.Bitmap.GetData());
 
     int64_t iblockCounter = 0; // counter in Index Blocks (Index Block size may differ from cluster size)
     uint8_t* dataBuf = nullptr;
@@ -54,7 +54,7 @@ TErrorCode TMFTBaseReader::ProcessAllocDataRuns(DIR_NODE& node, ProcessiBlocksPr
             break;
 
         DATA_RUN_ITEM& rli = node.DataRuns[currRun];
-        logger.DebugFmt("[ProcessAllocDataRuns] Data Run Item VCN: {}, LCN: {}, Length:{}", rli.vcn, rli.lcn, rli.len);
+        logger.DebugFmt("[ProcessAllocDataRuns] Data Run Item VCN: {:L}, LCN: {:L}, Length: {:L}", rli.vcn, rli.lcn, rli.len);
 
         // check correctness of decoded LCNs
         assert(rli.len < (uint64_t)getVolData().TotalClusters.QuadPart);
@@ -99,7 +99,7 @@ TErrorCode TMFTBaseReader::ProcessAllocDataRuns(DIR_NODE& node, ProcessiBlocksPr
                     // Not sure if this is correct situation when list of LCNs in one data run has "holes" for which Bitmap attribute has 1 in appropriate cluster.
                    
                     uint8_t* sign = indexRec->Signature;
-                    logger.WarnFmt("[ProcessAllocDataRuns] Signature 'INDX' has not been found in LCN cluster {}. Signature found: {}{}{}{}", 
+                    logger.WarnFmt("[ProcessAllocDataRuns] Signature 'INDX' has not been found in LCN cluster {:L}. Signature found: {}{}{}{}", 
                         rli.lcn + i* node.IndexBlockSize / getVolData().BytesPerCluster, sign[0], sign[1], sign[2], sign[3]);
 
                  //   continue;
@@ -121,7 +121,7 @@ TErrorCode TMFTBaseReader::ProcessAllocDataRuns(DIR_NODE& node, ProcessiBlocksPr
             }
             else
             {
-                logger.DebugFmt("[ProcessAllocDataRuns] Bitmap bit {}th is zero. LastBit: {}. Bypassing Index Block# {}.", 
+                logger.DebugFmt("[ProcessAllocDataRuns] Bitmap bit {:L}th is zero. LastBit: {:L}. Bypassing Index Block# {:L}.", 
                     iblockCounter, lastBit, rli.lcn + i* node.IndexBlockSize / getVolData().BytesPerCluster);
                 
                 if (iblockCounter > lastBit) // no more valid LCNs 
@@ -209,10 +209,10 @@ TErrorCode TMFTBaseReader::DecodeDataRuns(MFT_ATTR_HEADER* attr, TDataRuns& runs
 
         datarun += b3 + 1; // move to the next data run
 
-        logger.TraceFmt("[DataRunsDecode] Data Run#{}, VCN: {}, LCN: {}, Len: {}", runs.Count(), ri.vcn, ri.lcn, ri.len);
+        logger.TraceFmt("[DataRunsDecode] Data Run#{}, VCN: {:L}, LCN: {:L}, Len: {:L}", runs.Count(), ri.vcn, ri.lcn, ri.len);
     }
 
-    logger.DebugFmt("[DataRunsDecode] Total Data Runs: {}, Last VCN: {}", runs.Count(), currVCN);
+    logger.DebugFmt("[DataRunsDecode] Total Data Runs: {:L}, Last VCN: {:L}", runs.Count(), currVCN);
 
     return TErrorCode::Success;
 }
@@ -238,8 +238,8 @@ void TMFTBaseReader::GetFileList(INDEX_HDR* ihdr, AddFileAttrPred pred)
         {
             logger.DebugFmt("DE Ref to MFT Rec: {}", de->RecRef.toHexString()); // reference to MFT Rec for this file name
             logger.DebugFmt("DE Flags: {} ({:#x})", de->flags == NTFS_IE_HAS_SUBNODES ? "HAS SUBNODES" : de->flags == NTFS_IE_LAST ? "LAST" : de->flags == 0 ? "OTHER" : "UNKNOWN", de->flags);
-            logger.DebugFmt("DE Size: {}", de->size);
-            logger.DebugFmt("DE Key_size: {} {}", de->key_size, de->key_size == 0 ? "(last DE usually empty, does not contain any FILE_ATTR attribute)" : "");
+            logger.DebugFmt("DE Size: {:L}", de->size);
+            logger.DebugFmt("DE Key_size: {:L} {}", de->key_size, de->key_size == 0 ? "(last DE usually empty, does not contain any FILE_ATTR attribute)" : "");
         }
 
         assert(de->size >= de->key_size + sizeof(NTFS_DE));
@@ -264,7 +264,7 @@ void TMFTBaseReader::GetFileList(INDEX_HDR* ihdr, AddFileAttrPred pred)
                 logger.DebugFmt("DE ATTR File Name Type: '{}' ({:#x})", FileNameTypes[fattr->NameType], fattr->NameType);
                 logger.DebugFmt("DE ATTR DOS Attrib: {:#x} {}", fattr->dup.FileAttrib, FormatFileAttributes(fattr->dup.FileAttrib));
                 logger.DebugFmt("DE ATTR Name: '{}'", wtos(wnm));
-                logger.DebugFmt("DE ATTR File Size: {}", fattr->dup.FileSize);
+                logger.DebugFmt("DE ATTR File Size: {:L}", fattr->dup.FileSize);
 
                 /*logger.Debug(FileDateToString("DE ATTR Created: ", fattr->dup.CreateTime));
                 logger.Debug(FileDateToString("DE ATTR Modified: ",  fattr->dup.ModifyTime));
@@ -311,7 +311,7 @@ void TMFTBaseReader::GetFileListFromNode(INDEX_HDR* ihdr, TLCNRecs& lcns, TFileL
             uint64_t vcn = *(uint64_t*)Add2Ptr(ihdr, off + de->size - sizeof(uint64_t));
 
             auto rec = lcns.GetRecByVCN(vcn);
-            logger.DebugFmt("Dir Entry has subnodes located in VCN={}, LCN={}", vcn, rec.first);
+            logger.DebugFmt("Dir Entry has subnodes located in VCN={:L}, LCN={:L}", vcn, rec.first);
 
             INDEX_BUFFER* allocIndex = (INDEX_BUFFER*)rec.second;
 
@@ -343,7 +343,7 @@ void TMFTBaseReader::GetFileListFromNode(INDEX_HDR* ihdr, TLCNRecs& lcns, TFileL
             logger.DebugFmt("Dir Entry File Name Type: '{}' ({:#x})", FileNameTypes[fattr->NameType], fattr->NameType);
             logger.DebugFmt("Dir Entry File/Dir name: '{}'", wtos(wnm));
             logger.DebugFmt("Dir Entry File DOS Attrib: {:#x} {}", fattr->dup.FileAttrib, FormatFileAttributes(fattr->dup.FileAttrib));
-            logger.DebugFmt("Dir Entry File Size: {}", fattr->dup.FileSize);
+            logger.DebugFmt("Dir Entry File Size: {:L}", fattr->dup.FileSize);
 
             /*logger.Debug(FileDateToString("Dir Entry Created: ", fattr->dup.CreateTime));
             logger.Debug(FileDateToString("Dir Entry Modified: ",  fattr->dup.ModifyTime));
@@ -472,7 +472,7 @@ std::wstring TMFTBaseReader::GetPathByAttrFileName(ATTR_FILE_NAME* attrFileName)
         if (res != TErrorCode::Success)
         {
             // throw exception because this is kind of critical error for this function
-            throw std::runtime_error("[GetPathByAttrFileName] LoadMFTRecord call failed!");
+            throw std::runtime_error(std::format("[GetPathByAttrFileName] LoadMFTRecord call failed with error: {}", ErrorCodeNames[(uint8_t)res]));
         }
 
         // dir can contain only one or two filenames
@@ -684,7 +684,7 @@ TErrorCode TMFTBaseReader::ParseNonresAttrList(MFTRecIndex indexMFTRec, uint32_t
     while (currRun < dataRuns.Count())
     {
         DATA_RUN_ITEM& rli = dataRuns[currRun];
-        logger.DebugFmt("[ParseNonresAttrList] Data Run Item VCN: {}, LCN: {}, Length:{}", rli.vcn, rli.lcn, rli.len);
+        logger.DebugFmt("[ParseNonresAttrList] Data Run Item VCN: {:L}, LCN: {:L}, Length:{:L}", rli.vcn, rli.lcn, rli.len);
 
         auto dataBufSize = rli.len * getVolData().BytesPerCluster;
         uint8_t* dataBuf = (uint8_t*)alloca(dataBufSize);//TODO this is not good to allocate memory several times in a loop
@@ -737,7 +737,7 @@ TErrorCode TMFTBaseReader::ParseNonresBitmap(MFT_ATTR_HEADER* attr, TBitField& b
     if (dataRuns.Count() > 1)
     {
         GET_LOGGER;
-        logger.InfoFmt("[ParseNonresBitmap] Bitmap occupies more than one data run. Bitmap Data Runs Count: {}", dataRuns.Count());
+        logger.InfoFmt("[ParseNonresBitmap] Bitmap occupies more than one data run. Bitmap Data Runs Count: {:L}", dataRuns.Count());
     }
 
     uint64_t processedSize = 0;
@@ -790,12 +790,12 @@ TErrorCode TMFTBaseReader::ParseNonresBitmap(MFT_ATTR_HEADER* attr, TBitField& b
     if (dataRuns.Count() - currRun > 1)
     {
         GET_LOGGER;
-        logger.InfoFmt("[ParseNonresBitmap] Stopped processing by reaching RealSize, but {} unprocessed Data Runs left.", dataRuns.Count() - currRun);
+        logger.InfoFmt("[ParseNonresBitmap] Stopped processing by reaching RealSize, but {:L} unprocessed Data Runs left.", dataRuns.Count() - currRun);
     }
     else if (dataRuns.Count() - currRun == 0)
     {
         GET_LOGGER;
-        logger.WarnFmt("[ParseNonresBitmap] AllData Runs are processed, but RealSize has not beed reached. Data Runs Count: ", dataRuns.Count());
+        logger.WarnFmt("[ParseNonresBitmap] AllData Runs are processed, but RealSize has not beed reached. Data Runs Count: {:L}", dataRuns.Count());
     }
 
     delete[] dataBuf;
@@ -845,9 +845,9 @@ void TMFTBaseReader::ParseIndexRoot(MFT_ATTR_HEADER* attr, TLCNRecs& lcns, TFile
         logger.DebugFmt("IndexRoot Indexed Attr Type: {} {:#x}", AttrName(indexR->AttrType), (uint32_t)indexR->AttrType);
         logger.DebugFmt("IndexRoot Collation Rule: {} ({:#x})", CollRuleName((uint32_t)indexR->Rule), (uint32_t)indexR->Rule);
         logger.DebugFmt("IndexRoot Dir Type: {} ({:#x})", indexR->ihdr.Flags == 0 ? "SMALL DIR" : "BIG DIR", indexR->ihdr.Flags);
-        logger.DebugFmt("IndexRoot IndexBlockSize: {}", indexR->IndexBlockSize);
-        logger.DebugFmt("IndexRoot IndexBlockClst: {}", indexR->IndexBlockClst);
-        logger.DebugFmt("IHDR Used Bytes: {}", pihdr->Used);
+        logger.DebugFmt("IndexRoot IndexBlockSize: {:L}", indexR->IndexBlockSize);
+        logger.DebugFmt("IndexRoot IndexBlockClst: {:L}", indexR->IndexBlockClst);
+        logger.DebugFmt("IHDR Used Bytes: {:L}", pihdr->Used);
     }
 
     GetFileListFromNode(pihdr, lcns, fileList);
@@ -911,7 +911,7 @@ TErrorCode TMFTBaseReader::GetFileListFromMFTRec(TAttrCollection& collection, TF
     if (aalloc.Count() > 0)
     {
         if(aalloc.Count() > 1)
-            logger.InfoFmt("[GetFileListFromMFTRec] MFT record contains {} {} attributes." /*MFT Rec ID : {}"*/, 
+            logger.InfoFmt("[GetFileListFromMFTRec] MFT record contains {:L} {} attributes." /*MFT Rec ID : {}"*/, 
                 aalloc.Count(), AttrName(ATTR_ALLOC)/*, MFT_REF::toHexString(mftRec->IndexMFTRec)*/);
 
         auto alloc = aalloc[0];
@@ -963,7 +963,7 @@ TErrorCode TMFTBaseReader::GetFileListFromMFTRec(TAttrCollection& collection, TF
     res = ProcessAllocDataRuns(node, [&lcns](uint8_t* dataBuf, uint64_t VCN, uint64_t LCN) { lcns.AddRec(dataBuf, VCN, LCN); });
     if (res != TErrorCode::Success)
     {
-        logger.ErrorFmt("[GetFileListFromMFTRec] ProcessAllocDataRuns finished with error:{}.", ErrorCodeNames[(uint8_t)res]);
+        logger.ErrorFmt("[GetFileListFromMFTRec] ProcessAllocDataRuns finished with error: {}.", ErrorCodeNames[(uint8_t)res]);
         return res; // fail to process data runs this is critical error, return immediately with error
     }
 
@@ -1015,7 +1015,7 @@ TErrorCode TMFTBaseReader::ParseAttrList(MFTRecIndex indexMFTRec, uint32_t attrF
             if ((attrEntry->AttrType != ATTR_DATA) && (attrEntry->AttrType != ATTR_ALLOC))  // StartVCN should be 0 for all attrs except ATTR_DATA and ATTR_ALLOC
             {
                 if (attrEntry->StartVCN != 0)
-                    logger.WarnFmt("Looks like we have met incorrect case. StartVCN({}) <> 0 for {} attribute. MFT Rec ID: {}.",
+                    logger.WarnFmt("Looks like we have met incorrect case. StartVCN({:L}) <> 0 for {} attribute. MFT Rec ID: {}.",
                         attrEntry->StartVCN, AttrName(attrEntry->AttrType), MFT_REF::toHexString(indexMFTRec));
                 assert(attrEntry->StartVCN == 0);
             }
@@ -1038,7 +1038,7 @@ TErrorCode TMFTBaseReader::ParseAttrList(MFTRecIndex indexMFTRec, uint32_t attrF
             {
                 assert((attrEntry->AttrType == ATTR_DATA) || (attrEntry->AttrType == ATTR_ALLOC));
                 if (attrEntry->AttrType != ATTR_DATA)
-                    logger.WarnFmt("One attribute does not fit into one MFT record. StartVCN: {}, AttrType: {}, RecRef: {}, MFT Rec ID: {}",
+                    logger.WarnFmt("One attribute does not fit into one MFT record. StartVCN: {:L}, AttrType: {}, RecRef: {}, MFT Rec ID: {}",
                         attrEntry->StartVCN, AttrName(attrEntry->AttrType), attrEntry->RecRef.toHexString(), MFT_REF::toHexString(indexMFTRec));
             }
         }
@@ -1046,7 +1046,8 @@ TErrorCode TMFTBaseReader::ParseAttrList(MFTRecIndex indexMFTRec, uint32_t attrF
         processedAttrSize += attrEntry->AttrSize;
         if (processedAttrSize >= realSize)
         {
-            logger.DebugFmt("Loop is finished by this condition: 'processedAttrSize >= realSize'. Last Attr: {}, realSize: {}", AttrName(attrEntry->AttrType), realSize);
+            logger.DebugFmt("Loop is finished by this condition: 'processedAttrSize >= realSize'. Last Attr: {}, realSize: {:L}", 
+                              AttrName(attrEntry->AttrType), realSize);
             break;
         }
 
@@ -1054,7 +1055,7 @@ TErrorCode TMFTBaseReader::ParseAttrList(MFTRecIndex indexMFTRec, uint32_t attrF
 
         if ((uint8_t*)attrEntry >= attrListEnd)
         {
-            logger.InfoFmt("Loop is finished by condition: 'attrEntry >= attrListEnd' (end of buffer with clusters). RealSize: {}, processedAttrSize: {}",
+            logger.InfoFmt("Loop is finished by condition: 'attrEntry >= attrListEnd' (end of buffer with clusters). RealSize: {:L}, processedAttrSize: {:L}",
                  realSize, processedAttrSize);
             break;
         }
@@ -1075,7 +1076,6 @@ TErrorCode TMFTBaseReader::ParseAttrList(MFTRecIndex indexMFTRec, uint32_t attrF
 * @details Goes through path sub-dirs in path, reads files in SORTED order, goes to subdirs and so on, until end of path reached.
 * Returns MFT Record ID (low part of it). If path is incorrect function returns 0 (zero).
 * Uses ci_string intentionally to proper case insensitive folders compare.
-* @param VolData Volume data. Needed for reading file system.
 * @param path Fully qualified and ABSOLUTE path to file or folder that starts from disk name.
 */
 expected_uint32 TMFTBaseReader::MFTRecIdByPath(const ci_string& path) // ci_string is for case INsensitive search here
@@ -1282,7 +1282,7 @@ TErrorCode TMFTBaseReader::PrintAttrHeader(MFT_ATTR_HEADER* attr, MFTRecIndex mf
     Out() << MFT::Format("{:<{}}: {}", "Attr location", F_WIDTH, MFT_REF::toHexString(mftRecID)) << std::endl;
     Out() << MFT::Format("{:<{}}: {}", "Residence", F_WIDTH, (attr->NonResidentFlag == ATTR_FLAG_NONRESIDENT ? "NON - RESIDENT" : "RESIDENT")) << std::endl;
     Out() << MFT::Format("{:<{}}: {} {:#x}", "Type", F_WIDTH, AttrName(attr->AttrType), (uint32_t)attr->AttrType) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Attr ID", F_WIDTH, attr->AttrID) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Attr ID", F_WIDTH, attr->AttrID) << std::endl;
 
     std::wstring nameOfAttrW = STREAM_NONAME_W;
     if (attr->AttrNameSize > 0) // if attr has a name - show it
@@ -1345,13 +1345,13 @@ TErrorCode TMFTBaseReader::PrintSTDInfo(TAttrCollection& collection)
     Out() << std::format("{:<{}}: {}", "Last Access", F_WIDTH, FileDateToString(stdInfo->LastAccessTime)) << std::endl;
 
     Out() << std::format("{:<{}}: {:#x} {}", "DOS Attrib", F_WIDTH, stdInfo->FileAttrib, FormatFileAttributes(stdInfo->FileAttrib)) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Version Number", F_WIDTH, stdInfo->VersionNum) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Max Version num",F_WIDTH, stdInfo->max_ver_num) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Class Id", F_WIDTH, stdInfo->class_id) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Owner Id", F_WIDTH, stdInfo->owner_id) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Version Number", F_WIDTH, stdInfo->VersionNum) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Max Version num",F_WIDTH, stdInfo->max_ver_num) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Class Id", F_WIDTH, stdInfo->class_id) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Owner Id", F_WIDTH, stdInfo->owner_id) << std::endl;
     Out() << std::format("{:<{}}: {:#x}", "USN", F_WIDTH, stdInfo->usn) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Security ID", F_WIDTH, stdInfo->security_id) << std::endl;
-    Out() << MFT::Format("{:<{}}: {}", "Quota Charged", F_WIDTH, stdInfo->quota_charged) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Security ID", F_WIDTH, stdInfo->security_id) << std::endl;
+    Out() << MFT::Format("{:<{}}: {:L}", "Quota Charged", F_WIDTH, stdInfo->quota_charged) << std::endl;
 
     FAttrCurrIndex++;
 
