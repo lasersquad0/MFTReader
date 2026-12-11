@@ -281,7 +281,7 @@ ullong ReadDirectory(const ci_string currDir, CacheItemRef parent)
 	if (hFind == INVALID_HANDLE_VALUE)
 	{
 		if (GetLastError() != ERROR_ACCESS_DENIED) // print error message only if other than ERROR_ACCESS_DENIED error occurred
-			std::wcout << "ERROR: " << "'" << searchDir.c_str() << "'" << " GetLastError: " << GetLastError() << std::endl;
+			std::cout << "ERROR: " << "'" << searchDir.c_str() << "'" << " GetLastError: " << GetLastError() << std::endl;
 		return dirSize;
 	}
 
@@ -345,7 +345,7 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 	HANDLE hf = CreateFile(filePath, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS, nullptr);
 	if (hf == INVALID_HANDLE_VALUE)
 	{
-		std::wcout << GetErrorMessageText(GetLastError(), _T("Open file")) << std::endl << filePath << std::endl;
+		std::cout << GetErrorMessageText(GetLastError(), _T("Open file")) << std::endl << filePath << std::endl;
 		return;
 	}
 
@@ -404,13 +404,13 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 	/*
 	void ReadFileSystem(const ci_string& startDir)
 	{
-		std::wcout << "Start reading file system: " << startDir.c_str() << std::endl;
+		std::cout << "Start reading file system: " << startDir.c_str() << std::endl;
 
 		CacheItemRef startItemRef = AddFullPath(startDir);
 
 		ullong folderSize = ReadDirectory(startDir, startItemRef);
 
-		std::wcout << "Finished. Folder size: " << toStringSepW(folderSize) << std::endl;
+		std::cout << "Finished. Folder size: " << toStringSepW(folderSize) << std::endl;
 	}
 
 
@@ -466,7 +466,7 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 				{
 					pathStr = MakePathString(i, j);
 
-					std::wcout << pathStr.c_str() << "\t" << toStringSepW(sitem.FFullFileSize) << std::endl;
+					std::cout << pathStr.c_str() << "\t" << toStringSepW(sitem.FFullFileSize) << std::endl;
 					//"\t" << FileTimeToString(sitem.FFileData.ftLastWriteTime) << "\t" << FileTimeToString(sitem.FFileData.ftLastAccessTime) << std::endl;
 				}
 			}
@@ -538,7 +538,7 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 					pathStr.append(TEXT("\\"));
 				}
 				pathStr.append(item.FFileData.cFileName);
-				std::wcout << pathStr.c_str() << "\t" << toStringSep(item.FFullFileSize) << std::endl;
+				std::cout << pathStr.c_str() << "\t" << toStringSep(item.FFullFileSize) << std::endl;
 			}
 		}
 	};
@@ -578,7 +578,7 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 
 			if ((item.FFileData.dwFileAttributes & filterAttr) == filterAttr)
 			{
-				std::wcout << std::setw(30) << item.FFileData.cFileName << "\t" << toStringSepW(MAKE_FULL_FILESIZE(item.FFileData.nFileSizeHigh, item.FFileData.nFileSizeLow)) << std::endl;
+				std::cout << std::setw(30) << item.FFileData.cFileName << "\t" << toStringSepW(MAKE_FULL_FILESIZE(item.FFileData.nFileSizeHigh, item.FFileData.nFileSizeLow)) << std::endl;
 			}
 		}
 	}
@@ -611,7 +611,7 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 					bool found = std::regex_match(item.FFileData.cFileName, wideMatch2, rgx);
 
 					if(found)
-						std::wcout << std::setw(30) << item.FFileData.cFileName << "\t" << toStringSepW(MAKE_FULL_FILESIZE(item.FFileData.nFileSizeHigh, item.FFileData.nFileSizeLow)) << std::endl;
+						std::cout << std::setw(30) << item.FFileData.cFileName << "\t" << toStringSepW(MAKE_FULL_FILESIZE(item.FFileData.nFileSizeHigh, item.FFileData.nFileSizeLow)) << std::endl;
 				}
 			}
 		}
@@ -649,7 +649,7 @@ void FillFileData(const TCHAR* filePath, FILEDATA& fileData)
 				if (item.FFileData.dwFileAttributes & FILE_ATTRIBUTE_NOT_CONTENT_INDEXED) { stat[ftNotIndexed]++; counted = true; }
 
 				if(!counted)
-					std::wcout << "Missing file attribute : " << item.FFileData.cFileName << " :" << item.FFileData.dwFileAttributes << std::endl;
+					std::cout << "Missing file attribute : " << item.FFileData.cFileName << " :" << item.FFileData.dwFileAttributes << std::endl;
 				if (counted) countedItems++;
 			}
 		}
