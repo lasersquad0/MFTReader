@@ -156,12 +156,12 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
     {
         logger.DebugFmt("MFT Rec Signature:     '{}'", std::string((char*)mftRec->RecHeader.Signature, 4));
         logger.DebugFmt("MFT Rec ID:             {}", MFT_REF::toHexString(mftRec->IndexMFTRec));
-        logger.DebugFmt("MFT Rec Sequence:       {}", mftRec->SeqNum);
-        logger.DebugFmt("MFT Log Seq Number:     {}", mftRec->RecHeader.LogFileSeqNum);
+        logger.DebugFmt("MFT Rec Sequence:       {:L}", mftRec->SeqNum);
+        logger.DebugFmt("MFT Log Seq Number:     {:L}", mftRec->RecHeader.LogFileSeqNum);
         logger.DebugFmt("MFT Parent Rec ID:      {} {}", mftRec->ParentFileRec.toHexString(), mftRec->ParentFileRec.Id > 0 ? " CHILD" : "BASE");
-        logger.DebugFmt("MFT Hard Links Count:   {} {}", mftRec->HardLinksCnt, mftRec->ParentFileRec.Id > 0 ? " (may be inaccurate for child records)" : "");
-        logger.DebugFmt("MFT Rec Size:           {}", mftRec->FileRecSize);
-        logger.DebugFmt("MFT Allocated Rec Size: {} ", mftRec->AllocFileRecSize);
+        logger.DebugFmt("MFT Hard Links Count:   {:L} {}", mftRec->HardLinksCnt, mftRec->ParentFileRec.Id > 0 ? " (may be inaccurate for child records)" : "");
+        logger.DebugFmt("MFT Rec Size:           {:L}", mftRec->FileRecSize);
+        logger.DebugFmt("MFT Allocated Rec Size: {:L} ", mftRec->AllocFileRecSize);
     }
 
     switch (mftRec->Flags)
@@ -186,8 +186,8 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
 
         logger.DebugFmt("\n********** #{} Attribute ({} {:#x}) **********", attrOrderNum++, AttrName(currAttr->AttrType), (uint32_t)currAttr->AttrType);
         logger.Debug(currAttr->NonResidentFlag == ATTR_FLAG_NONRESIDENT ? "Attr Type:          NON-RESIDENT" : "Attr Type:          RESIDENT");
-        logger.DebugFmt("Attr ID:            {}", currAttr->AttrID);
-        logger.DebugFmt("Attr Size:          {}", currAttr->AttrSize);
+        logger.DebugFmt("Attr ID:            {:L}", currAttr->AttrID);
+        logger.DebugFmt("Attr Size:          {:L}", currAttr->AttrSize);
         logger.DebugFmt("Attr Flags:         {}", currAttr->Flags);
 
         std::wstring nameOfAttrW = STREAM_NONAME_W;
@@ -504,16 +504,16 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
 
             if (logger.ShouldLog(LogEngine::llDebug))
             {
-                logger.DebugFmt("Attr StartVCN:      {}", currAttr->nonres.StartVCN);
-                logger.DebugFmt("Attr LastVCN:       {}", currAttr->nonres.LastVCN);
-                logger.DebugFmt("Attr RealSize:      {}", currAttr->nonres.RealSize);
-                logger.DebugFmt("Attr StreamSize:    {}", currAttr->nonres.StreamSize);
-                logger.DebugFmt("Attr Allocated Size:{}", currAttr->nonres.AllocatedSize);
+                logger.DebugFmt("Attr StartVCN:      {:L}", currAttr->nonres.StartVCN);
+                logger.DebugFmt("Attr LastVCN:       {:L}", currAttr->nonres.LastVCN);
+                logger.DebugFmt("Attr RealSize:      {:L}", currAttr->nonres.RealSize);
+                logger.DebugFmt("Attr StreamSize:    {:L}", currAttr->nonres.StreamSize);
+                logger.DebugFmt("Attr Allocated Size:{:L}", currAttr->nonres.AllocatedSize);
 
                 if (currAttr->nonres.CompressionUnitSize > 0) // for compressed files
                 {
-                    logger.DebugFmt("Attr CompressionUnitSize: {} clusters", 2 << currAttr->nonres.CompressionUnitSize);
-                    logger.DebugFmt("Attr CompressedSize:      {} (multiple of the cluster size)", currAttr->nonres.CompressedSize);
+                    logger.DebugFmt("Attr CompressionUnitSize: {:L} clusters", 2 << currAttr->nonres.CompressionUnitSize);
+                    logger.DebugFmt("Attr CompressedSize:      {:L} (multiple of the cluster size)", currAttr->nonres.CompressedSize);
                 }
 
                 // this is rare case when file contains non-initialised portion of data
@@ -524,7 +524,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
             }
 
             if (currAttr->nonres.RealSize < currAttr->nonres.StreamSize)
-                logger.WarnFmt("'currAttr.RealSize < currAttr.StreamSize'. RealSize: {}, StreamSize: {}, MFT Rec ID: {}",
+                logger.WarnFmt("'currAttr.RealSize < currAttr.StreamSize'. RealSize: {:L}, StreamSize: {:L}, MFT Rec ID: {}",
                     currAttr->nonres.RealSize, currAttr->nonres.StreamSize, MFT_REF::toHexString(mftRec->IndexMFTRec));
 
             switch (currAttr->AttrType)
@@ -622,7 +622,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
                 if (itemInfo.Node.DataRuns.Count() > 0)
                 {
                     assert(!isBASERec); // base record cannot contain two ATTR_ALLOC attributes, while child records referred by ATTR_LIST can
-                    logger.InfoFmt("Multiple ATTR_ALLOC attributes have met. node.DataRuns.Count(): {}, Child MFT Rec ID: {}, Base MFT Rec ID: {}",
+                    logger.InfoFmt("Multiple ATTR_ALLOC attributes have met. node.DataRuns.Count(): {:L}, Child MFT Rec ID: {}, Base MFT Rec ID: {}",
                         itemInfo.Node.DataRuns.Count(), MFT_REF::toHexString(mftRec->IndexMFTRec), mftRec->ParentFileRec.toHexString());
                 }
                 else // Dataruns.Count() == 0
@@ -681,7 +681,7 @@ TErrorCode TMFTStatCollector::ReadMftItemInfoBuf(MFT_FILE_RECORD* mftRec, IFILE_
             }
             case ATTR_REPARSE:  // NON-Resident. ATTR_REPARSE can be resident or non-resident
             {
-                logger.InfoFmt("NON-Resident Reparse Point. StartVCN: {}, LastVCN: {}, RealSize: {}, MFT Rec Id: {}", 
+                logger.InfoFmt("NON-Resident Reparse Point. StartVCN: {:L}, LastVCN: {:L}, RealSize: {:L}, MFT Rec Id: {}", 
                        currAttr->nonres.StartVCN, currAttr->nonres.LastVCN, currAttr->nonres.RealSize, MFT_REF::toHexString(mftRec->IndexMFTRec));
                 break;
             }
@@ -1044,10 +1044,10 @@ TErrorCode TMFTStatCollector::CollectVolumeStat()
     FStatistics.SetValue(L"  ", L""); // just extra new line
     FStatistics.SetValue(L"Datastream names for '" + (*maxDataStreams).MainName + L"'", strstream.str());
 
-   /* std::wcout << std::endl << "File names for '" << (*maxFilenames).MainName.c_str() << "':" << std::endl;
+   /* std::cout << std::endl << "File names for '" << (*maxFilenames).MainName.c_str() << "':" << std::endl;
     for (auto& fn : (*maxFilenames).FileNames)
     {
-        std::wcout << fn << std::endl;
+        std::cout << fn << std::endl;
     }*/
     
     strstream.seekp(0);
@@ -1115,7 +1115,7 @@ void TMFTStatCollector::SaveToFile(const std::string& fileName)
     std::cout << "FItemsList.Count() " << FItemsList.Count() << std::endl;
 
     for (auto& item : FItemsList)
-        item.MainName = std::format(L"{} {}", item.MFTRecID.sId.low, item.MainName);
+        item.MainName = std::format(L"{:L} {}", item.MFTRecID.sId.low, item.MainName);
 
     std::iota(index.begin(), index.end(), 0); // fill index with increasing values from 0 to itemList.Count()
 
