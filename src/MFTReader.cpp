@@ -31,24 +31,7 @@ int _tmain(int argc, TCHAR* argv[])
     _CrtMemState s1, s2, s3;
     _CrtMemCheckpoint(&s1); // Take a snapshot at the start of main()
 
-
-    /*
-    std::string res = std::locale("").name();
-    std::cout << res << std::endl;
-    wchar_t buf[LOCALE_NAME_MAX_LENGTH];
-    GetUserDefaultLocaleName(buf, LOCALE_NAME_MAX_LENGTH);
-    
-    std::string result;
-    for (int i = 0; buf[i] != L'\0'; ++i) {
-        result.push_back(static_cast<char>(buf[i]));
-    }
-    std::cout << result << std::endl;
-    */
-
     SetConsoleOutputCP(CP_UTF8);
-    //allows russian text printed in console
-    //std::locale loc("ru_RU");
-   // MFT::GLocale = std::locale(std::locale(std::locale("ru_RU"), new MFT::MyGroupSeparator<char>()), new MFT::MyGroupSeparator<wchar_t>()); // add two facets into locale
 
     std::locale::global(MFT::GetLoc()); 
     //cout_t.imbue(MFT::GetLoc());
@@ -61,8 +44,7 @@ int _tmain(int argc, TCHAR* argv[])
     GET_LOGGER;
     assert(logger.SinkCount() > 0); // make sure that we've got properly configured logger
 
-    logger.Debug("--------------- START --------------");
-    logger.DebugFmt("LogEngine version {}.{}.{}", LOGENGINE_VER_MAJOR, LOGENGINE_VER_MINOR, LOGENGINE_VER_PATCH);
+    logger.InfoFmt("LogEngine version {}.{}.{}", LOGENGINE_VER_MAJOR, LOGENGINE_VER_MINOR, LOGENGINE_VER_PATCH);
 
     CDefaultParser defaultParser;
     CCommandLine cmd;
@@ -70,31 +52,28 @@ int _tmain(int argc, TCHAR* argv[])
 
     DefineOptions(options);
 
-    if (argc < 2) 
-    {
-        //logger.Info("No command line arguments specified. MFTReader needs command line arguments, see description below.\n");
-        PrintUsage(options);
-        return 1;
-    }
 
-    if (!defaultParser.Parse(&options, &cmd, argv, argc))
+    try
     {
-        logger.Error(wtos(U("Error. ") + defaultParser.GetLastError() + U("\n")));
-        PrintUsage(options);
-        return 1;
-    }
+        if (argc < 2) 
+        {
+            logger.Info("No command line arguments specified.\n");
+            PrintUsage(options);
+            throw std::domain_error("No command line arguments specified."); // throw special exception to properly shutdown loggers in one place
+            //return 1;
+        }
+
+        if (!defaultParser.Parse(&options, &cmd, argv, argc))
+        {
+            auto errStr = std::format("Command line error: {}.\n", wtos(defaultParser.GetLastError()));
+            logger.Error(errStr);
+            std::cout << errStr << std::endl;
+
+            PrintUsage(options);
+            throw std::domain_error("Cmd parse error."); // throw special exception to properly shutdown loggers in one place
+            //return 1;
+        }
     
-
-    try 
-    {
-        //TODO re-do this error handling to proper way
-        if (!cmd.HasOption(OPT_T))
-            assert( (cmd.HasOption(OPT_R) && !cmd.HasOption(OPT_P) && !cmd.HasOption(OPT_S) && !cmd.HasOption(OPT_C)) ||
-                    (cmd.HasOption(OPT_P) && !cmd.HasOption(OPT_R) && !cmd.HasOption(OPT_S) && !cmd.HasOption(OPT_C)) ||
-                    (cmd.HasOption(OPT_S) && !cmd.HasOption(OPT_C) && !cmd.HasOption(OPT_R) && !cmd.HasOption(OPT_P)) ||
-                    (cmd.HasOption(OPT_C) && !cmd.HasOption(OPT_S) && !cmd.HasOption(OPT_R) && !cmd.HasOption(OPT_P)) );
-                
-
         if (cmd.HasOption(OPT_R)) // info about one MFT record requested
         {
             string_t volume = cmd.GetOptionValue(OPT_R, 1, DEFAULT_VOLUME);
@@ -123,7 +102,9 @@ int _tmain(int argc, TCHAR* argv[])
             auto res = rdr.PathByMFTRecID(MFTRef, paths);
             if (res != TErrorCode::Success)
             {
-                logger.ErrorFmt("Error getting path by specified MFT record ID ({}).", mftRecID);
+                auto errStr = std::format("Error getting path by specified MFT record ID ({}).", mftRecID);
+                logger.Error(errStr);
+                std::cout << errStr << std::endl;
             }
             else
             {
@@ -139,7 +120,7 @@ int _tmain(int argc, TCHAR* argv[])
 
                 res = rdr.PrintMFTRecord(MFTRef);
                 if (res != TErrorCode::Success)
-                    logger.ErrorFmt("Error reading info about specified MFT record ID ({})", mftRecID);
+                    logger.ErrorFmt("Error reading info about MFT record ID: {:L}, error: {}.", mftRecID, ErrorCodeNames[(uint8_t)res]);
             }
 
             delete ldr;
@@ -147,7 +128,13 @@ int _tmain(int argc, TCHAR* argv[])
         }
         else if (cmd.HasOption(OPT_P)) // info about one item (file or dir) specified by path is requested
         {         
-            string_t path = cmd.GetOptionValue(OPT_P, 0);
+            string_t file = cmd.GetOptionValue(OPT_P, 0);
+            DWORD len = GetFullPathName(file.c_str(), 0, nullptr, nullptr);
+            assert(len > 0);
+            string_t path(len, 0);
+            len = GetFullPathName(file.c_str(), len, path.data(), nullptr);
+            assert(len > 0);
+
             TWinAPIRecordsLoader ldr(path);
             TMFTStatCollector rdr(ldr);
            
@@ -190,7 +177,7 @@ int _tmain(int argc, TCHAR* argv[])
             else
             {
                 logger.ErrorFmt("Error reading MFT record specified by path: {}.", ErrorCodeNames[(uint8_t)mftRecID.error()]);
-                //cout_t << "Specified path is incorrect." << std::endl;
+                //std::cout << "Specified path is incorrect." << std::endl;
             }
         }
         else if (cmd.HasOption(OPT_S)) // volume statistics requested.
@@ -257,26 +244,38 @@ int _tmain(int argc, TCHAR* argv[])
             std::cout << "Incorrect command line argument specified." << std::endl;
         }
 
-        //logger.Debug("-----------------FINISH-------------------");
+        logger.Info(MFT::APP_NAME + " LogEngine STOPPED");
         LogEngine::ShutdownLoggers();
 
         _CrtMemCheckpoint(&s2); // Take a snapshot at the end of main()
         _CrtMemCheckpoint(&s2); // Take a snapshot at the end of main()
         if (_CrtMemDifference(&s3, &s1, &s2)) _CrtMemDumpStatistics(&s3); // Dump memory statistics excluding global variables
     }
+    catch (std::domain_error&)
+    {
+        logger.Info(MFT::APP_NAME + " LogEngine STOPPED");
+        LogEngine::ShutdownLoggers();
+        return 0; // consider "no error occurred"
+    }
     catch (std::runtime_error& ex)
     {
-        logger.ErrorFmt("{} Error: {}", MFT::APP_NAME, ex.what());
+        auto errStr = std::format("{} Error: {}", MFT::APP_NAME, ex.what());
+        logger.Error(errStr);
+        std::cout << errStr << std::endl;
         return 1;
     }
     catch (std::exception& ex)
     {
-        logger.ErrorFmt("{} Error: {}", MFT::APP_NAME, ex.what());
+        auto errStr = std::format("{} Error: {}", MFT::APP_NAME, ex.what());
+        logger.Error(errStr);
+        std::cout << errStr << std::endl;
         return 1;
     }
     catch (...)
     {
-        logger.ErrorFmt("{} error: UNKNOWN.", MFT::APP_NAME);
+        auto errStr = std::format("{} error: UNKNOWN.", MFT::APP_NAME);
+        logger.Error(errStr);
+        std::cout << errStr << std::endl;
         return 1;
     }
 
@@ -293,15 +292,15 @@ void PrintUsage(COptionsList& options)
 void DefineOptions(COptionsList& options)
 {
     COption mm;
-    mm.ShortName(OPT_R).LongName(U("record")).Descr(U("Display information about MFT record. First argument is MFT record ID, \nsecond argument - volume name (if omitted default volume c:\\ is used).")).Required(false).NumArgs(2).RequiredArgs(1);
+    mm.ShortName(OPT_R).LongName(U("record")).Descr(U("Display detailed information about MFT record. First argument is MFT record ID, \nsecond argument - volume name (if omitted default volume c:\\ is used).")).Required(false).NumArgs(2).RequiredArgs(1);
     options.AddOption(mm);
 
     COption pp;
-    pp.ShortName(OPT_P).LongName(U("path")).Descr(U("Display information about file/directory by specified path.")).Required(false).NumArgs(1).RequiredArgs(1);
+    pp.ShortName(OPT_P).LongName(U("path")).Descr(U("Display detailed information about file/directory by specified path.")).Required(false).NumArgs(1).RequiredArgs(1);
     options.AddOption(pp);
 
     COption ss;
-    ss.ShortName(OPT_S).LongName(U("stat")).Descr(U("Show interesting volume/disk statistics.")).Required(false).NumArgs(1).RequiredArgs(0);
+    ss.ShortName(OPT_S).LongName(U("stat")).Descr(U("Show interesting volume statistics.")).Required(false).NumArgs(1).RequiredArgs(0);
     options.AddOption(ss);
 
     COption cc;
@@ -309,6 +308,10 @@ void DefineOptions(COptionsList& options)
     options.AddOption(cc);
 
     options.AddOption(OPT_T, U("test"), U("For testing purposes."), 0, false);
+
+    options.MutuallyExclusive(OPT_R, OPT_P, OPT_S);
+    options.MutuallyExclusive(OPT_C, OPT_P, OPT_S);
+    options.MutuallyExclusive(OPT_C, OPT_R);
 }
 
 static void InitDefaultLogger()
@@ -350,4 +353,7 @@ void InitLogger()
     {
         InitDefaultLogger();
     }
+
+    GET_LOGGER;
+    logger.Info(MFT::APP_NAME + " LogEngine STARTED");
 }
