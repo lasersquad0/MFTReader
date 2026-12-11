@@ -1,0 +1,20 @@
+[logger.mftlogger]
+loglevel = debug
+sink=FileSink
+#sink= ConsoleSink
+AsyncMode=false
+
+[SINK.FileSink]
+# there are 5 sink types: Stdout, Stderr, String, File, RotatingFile.
+# they may contain different parameters. 
+# for example FileName parameter is valid for File and RotatingFile only. 
+Type=File
+
+FileName = LogMFTReader_%PID%.log
+loglevel = trace
+
+[Sink.ConsoleSink]
+# this sink sends all log messages to standard output
+Type=stdout
+LogLevel=info
+PatternAll =%MSG%
