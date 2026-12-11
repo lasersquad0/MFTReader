@@ -43,10 +43,17 @@ MFTRecIndex StringToMFTRecID(const string_t& strMFTRecID)
     string_t recIdStr = strMFTRecID;
     TrimSPCRLF(recIdStr);
     
-    if (recIdStr.size() > 1 && recIdStr[0] == '0' && (recIdStr[1] == 'x' || recIdStr[1] == 'X'))
-        return std::stoul(recIdStr, nullptr, 16); // exception will be thrown if option value cannot be converted into uint
-    else
-        return std::stoul(recIdStr);
+    try
+    {
+        if (recIdStr.size() > 1 && recIdStr[0] == '0' && (recIdStr[1] == 'x' || recIdStr[1] == 'X'))
+            return std::stoul(recIdStr, nullptr, 16); // exception will be thrown if option value cannot be converted into uint
+        else
+            return std::stoul(recIdStr);
+    }
+    catch (std::exception&)
+    {
+        throw std::runtime_error(std::format("Cannot convert MFT record ID ('{}') into integer.", convert_string<char>(strMFTRecID)));
+    }
 }
 
 //This function is not fully compatible with FILE_ATTR_FLAGS enum
