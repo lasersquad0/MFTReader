@@ -11,7 +11,7 @@
 // STDLib/OS includes
 //
 #include <algorithm>
-
+#include <cassert>
 
 
 bool CDefaultParser::HandleToken(const cli_string &token)
@@ -222,32 +222,32 @@ bool CDefaultParser::CheckMutuallyExclusive()
     if (optList.empty()) return false;
 
     cli_string auxStr;
+    std::set<cli_string> meSet; 
 
     for (auto opt: optList)
     {
         cli_string meList;
+
         auto& excl = opt->GetExcludes();
-        for (const auto o : excl)
+        for (const auto po : excl) // po is COption* type
         {
-            auto iter = std::find_if(optList.begin(), optList.end(), [o](COption* a)->bool { return *o == *a;});
+            auto iter = std::find_if(optList.begin(), optList.end(), [po](COption* a)->bool { return *po == *a;});
             if (iter != optList.end())
             {
-                if (!meList.empty()) meList += _U(",");
-                meList += (*iter)->GetShortName();
+                meSet.insert(DASH + opt->GetShortName());
+                meSet.insert(DASH + (*iter)->GetShortName());
             }
-        }
-
-        if (!meList.empty())
-        {
-            auxStr.append(_U("("));
-            auxStr.append(opt->GetShortName());
-            auxStr.append(_U(" and "));
-            auxStr.append(meList);
-            auxStr.append(_U(") "));
         }
     }
 
-    if (auxStr.empty()) return false;
+    assert(meSet.size() != 1);
+    if (meSet.size() == 0) return false;
+
+    for (const auto& item : meSet)
+    {
+        if(auxStr.size() > 0) auxStr.append(_U(", "));
+        auxStr.append(item);
+    }
 
     m_LastError = _U("There are mutually exclusive options found: ") + auxStr;
 
