@@ -62,6 +62,7 @@ bool COptionsList::AddOption(COption& option)
     return true;
 }
 
+// if an option already exists it will be overwritten with new values
 bool COptionsList::AddOption(const cli_string &shortName, const cli_string &longName, const cli_string &description, uint16_t numArgs, bool isRequired)
 {
     if (!VerifyOptionNames(shortName, longName)) // option has invalid short and/or long names (or has incomplete data)
