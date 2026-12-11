@@ -71,7 +71,7 @@ MFTREADERDLL_API TError ReadVolume(const wchar_t* volume, wchar_t* exclFolders, 
 
         ldr.Close();
 
-        auto stop = std::chrono::high_resolution_clock::now();
+        //auto stop = std::chrono::high_resolution_clock::now();
         Ticks::Finish("ReadVolumeTime");
 
         logger.InfoFmt("Volume reading time : {}", MillisecToStr<std::string>(Ticks::GetTick("ReadVolumeTime")));
