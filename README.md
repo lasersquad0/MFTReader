@@ -1,4 +1,4 @@
-# MFTReader tool
+# MFT Reader tool
 This project is an attempt to create application that reads NTFS system directly.
 "Directly" means that application reads raw data (MFT records) of NTFS filesystem, parses it and gets required data from there.
 
@@ -6,7 +6,7 @@ There is no much information in Internet and in Microsoft documentation about NT
 There are however a number of articles in Internet describing NTFS filesystem structure with different level of details.
 MFTReader application is based on this information.
 
-What MFTReader app can do:
+What MFT Reader app can do:
 - read single file/folder information by path. Show all NTFS attributes, their fields and some more.
 - read single file/folder information by MFT Record ID. Show all NTFS attributes, their fields and some more.
 - read entire NTFS filesystem (all files and folders, their attributes, without file data) and build statistic. That cannot built with using other methods.
@@ -25,16 +25,17 @@ Statistic that is built by MFTReader app includes:
 - folders that has the largest number of files in it
 - other info.
 
-MFTReader works only with NTFS file systems and does not work with other filesystem types.
+MFT Reader works only with NTFS file systems and does not work with other filesystem types.
 
 
 ## How to use this tool
 ### Command line parameters
 MFTReader has 3 commands (`-r, -p, -s`), each command can have one or two parameters.
-Only one command can be specified at a time. For example, you cannot specify both -r and -s commands in single call.
+Only one command can be specified at a time. For example, you cannot specify both `-r` and `-s` commands in single call.
 
 ```
-Usage: MFTReader -command <arg1>...<argN>
+Usage: 
+  MFTReader.exe -command <arg1>...<argN>
 
 Commands:
 -r, --record <req arg> <arg> Display information about MFT record. First argument is MFT record ID, 
@@ -49,16 +50,17 @@ Commands:
 Type in console the following command.
 
 ```bash
-MFTReaderConsole.exe -p c:\windows\notepad.exe
+MFTReader.exe -p c:\windows\notepad.exe
 ```
 You will get the output similar to below.
 
-Also you can specify only file name or relative path as an argument of -p command.
+Also you can specify only file name or relative path as an argument of `-p` command.
+
 In this case application will build full path using current application directory.
 
 ```bash
 cd c:\windows\
-MFTReaderConsole.exe -p notepad.exe
+MFTReader.exe -p notepad.exe
 ```
 
 Alternate paths - you will be surprised how many files have alternate names (hard links).
@@ -221,9 +223,9 @@ Alternate paths  : c:\Windows\notepad.exe
 MFT record ID can be specified either in decimal or hexadecimal numeral system.
 
 ```bash
-MFTReaderConsole.exe -r 53523
-MFTReaderConsole.exe -r 53523 d:\
-MFTReaderConsole.exe -r 0xd0613
+MFTReader.exe -r 53523
+MFTReader.exe -r 53523 d:\
+MFTReader.exe -r 0xd0613
 ```
 
 Your laptop can have several NTFS volumes. By default application looks MFT record on drive C:.
@@ -232,12 +234,12 @@ If you would like to look for MFT record on another disk you can specify disk na
 
 ### Collect and show files/directories statistic for entire volume
 
-to collect statistic about entire disk use `-s` command.
+To collect statistic about entire disk use `-s` command.
 You also can explicitly tell which disk you would like to analyse. Specify disk letter as a parameter of `-s` command. 
 If you don't specify disk, c:\ will be use by default.
 
 ```bash
-MFTReaderConsole.exe -s
-MFTReaderConsole.exe -s d:
+MFTReader.exe -s
+MFTReader.exe -s d:
 ```
 
