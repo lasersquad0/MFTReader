@@ -155,6 +155,7 @@ LOGENGINE_INLINE Logger& GetFileLoggerST(const std::string& loggerName, const st
 LOGENGINE_INLINE Logger& GetFileLoggerMT(const std::string& loggerName, const std::string& fileName)
 {
 	Logger& logger = GetLogger(loggerName); //TODO what if second logger has the same logger name, but different file name???
+	//TODO there is a problem that existing logger may be ST (single threaded) instead of requested MT (multi threaded)
 	if (logger.SinkCount() > 0) return logger; // this is pre-existed logger
 
 	auto sink = std::make_shared<FileSinkMT>(loggerName, fileName); //TODO may be use file name as Sink name instead of logger name?
@@ -422,7 +423,7 @@ LOGENGINE_INLINE void InitFromFile(const std::string& fileName)
 					sink->SetLogLevel(LLfromString(reader.GetValue(sinkSectName, LOGLEVEL_PARAM, LL_DEFAULT_NAME, 0)));
 					//PatternLayout* lay = new PatternLayout();
 					//lay->SetPattern(reader.GetValue(sinkSectName, PATTERNALL_PARAM, DefaultLinePattern, 0));
-					sink->SetPattern(reader.GetValue(sinkSectName, PATTERNALL_PARAM, DefaultLinePattern, 0));
+					if (reader.HasValue(sinkSectName, PATTERNALL_PARAM)) sink->SetPattern(reader.GetValue(sinkSectName, PATTERNALL_PARAM));
 					if (reader.HasValue(sinkSectName, CRITPATTERN_PARAM))  sink->SetPattern(llCritical, reader.GetValue(sinkSectName, CRITPATTERN_PARAM));
 					if (reader.HasValue(sinkSectName, ERRORPATTERN_PARAM)) sink->SetPattern(llError,    reader.GetValue(sinkSectName, ERRORPATTERN_PARAM));
 					if (reader.HasValue(sinkSectName, WARNPATTERN_PARAM))  sink->SetPattern(llWarning,  reader.GetValue(sinkSectName, WARNPATTERN_PARAM));
