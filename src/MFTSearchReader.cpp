@@ -69,11 +69,11 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
     {
         logger.DebugFmt("Signature: {}", std::string((char*)mftRec->RecHeader.Signature, 4));
         logger.DebugFmt("MFT Rec ID: {}", MFT_REF::toHexString(mftRec->IndexMFTRec));
-        logger.DebugFmt("MFT Rec Num re-used: {}", mftRec->SeqNum);
+        logger.DebugFmt("MFT Rec Num re-used: {:L}", mftRec->SeqNum);
         logger.DebugFmt("MFT Parent Rec ID: {} {}", mftRec->ParentFileRec.toHexString(), IsBASERec ? " BASE" : "CHILD");
-        logger.DebugFmt("MFT Hard links Count: {}", mftRec->HardLinksCnt, !IsBASERec ? " (may be inaccurate for child records)" : "");
-        logger.DebugFmt("MFT Rec Size: {}", mftRec->FileRecSize);
-        logger.DebugFmt("MFT Alloc Rec Size: {}", mftRec->AllocFileRecSize);
+        logger.DebugFmt("MFT Hard links Count: {:L}", mftRec->HardLinksCnt, !IsBASERec ? " (may be inaccurate for child records)" : "");
+        logger.DebugFmt("MFT Rec Size: {:L}", mftRec->FileRecSize);
+        logger.DebugFmt("MFT Alloc Rec Size: {:L}", mftRec->AllocFileRecSize);
     }
 
     switch (mftRec->Flags)
@@ -107,8 +107,8 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
         {
             logger.DebugFmt("********** #{} Attribute ({} {:#x}) **********", attroOrderNum++, AttrName(currAttr->AttrType), (uint32_t)currAttr->AttrType);
             logger.Debug(currAttr->NonResidentFlag == ATTR_FLAG_NONRESIDENT ? "Attr Type: NON-RESIDENT" : "Attr Type: RESIDENT");
-            logger.DebugFmt("Attr ID: {}", currAttr->AttrID);
-            logger.DebugFmt("Attr Size: {}", currAttr->AttrSize);
+            logger.DebugFmt("Attr ID: {:L}", currAttr->AttrID);
+            logger.DebugFmt("Attr Size: {:L}", currAttr->AttrSize);
             logger.DebugFmt("Attr Flags: {}", currAttr->Flags);
         }
 
@@ -148,12 +148,12 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
                     logger.DebugFmt("IndexRoot Indexed Attr Type: {} {:#x}", AttrName(indexR->AttrType), (uint32_t)indexR->AttrType);
                     logger.DebugFmt("IndexRoot Collation Rule: {} ({:#x})", CollRuleName((uint32_t)indexR->Rule), (uint32_t)indexR->Rule);
                     logger.DebugFmt("IndexRoot Dir Type: {} ({:#x})", indexR->ihdr.Flags == 0 ? "SMALL DIR" : "BIG DIR", indexR->ihdr.Flags);
-                    logger.DebugFmt("IndexRoot IndexBlockSize: {}", indexR->IndexBlockSize);
-                    logger.DebugFmt("IndexRoot IndexBlockClst: {}", indexR->IndexBlockClst);
+                    logger.DebugFmt("IndexRoot IndexBlockSize: {:L}", indexR->IndexBlockSize);
+                    logger.DebugFmt("IndexRoot IndexBlockClst: {:L}", indexR->IndexBlockClst);
                 }
 
                 auto pihdr = &(indexR->ihdr);
-                logger.DebugFmt("IHDR Used Bytes: {}", pihdr->Used);
+                logger.DebugFmt("IHDR Used Bytes: {:L}", pihdr->Used);
 
                 // does not go to subnodes
                 GetFileList(pihdr, addFilePred);
@@ -235,7 +235,7 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
                 assert(node.Bitmap.Count() == 0);
 
                 ATTR_BITMAP_ATTR* bmp = (ATTR_BITMAP_ATTR*)attrValue;
-                logger.DebugFmt("ATTR_BITMAP Size in bytes: {}, Value64: {:#x}", currAttr->res.DataSize, *(uint64_t*)bmp);
+                logger.DebugFmt("ATTR_BITMAP Size in bytes: {:L}, Value64: {:#x}", currAttr->res.DataSize, *(uint64_t*)bmp);
 
                 assert((currAttr->res.DataSize & 0x07) == 0); // bitmap data size always multiple of 8
 
@@ -260,34 +260,34 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
             }
             
             default:
-                logger.WarnFmt("UNKNOWN Resident ATTR has been met. Attr: {0}, AttrName: {1}, MFT Rec ID: {2:#x} ({2})", AttrName(currAttr->AttrType), nameOfAttrA, mftRec->IndexMFTRec);
+                logger.WarnFmt("UNKNOWN Resident ATTR has been met. Attr: {0}, AttrName: {1}, MFT Rec ID: {2:#x} ({2:L})", AttrName(currAttr->AttrType), nameOfAttrA, mftRec->IndexMFTRec);
             } //switch
         }
         else // Attribute is NON-Resident
         {
             if (logger.ShouldLog(LogEngine::llDebug))
             {
-                logger.DebugFmt("Attr StartVCN: {}", currAttr->nonres.StartVCN);
-                logger.DebugFmt("Attr LastVCN: {}", currAttr->nonres.LastVCN);
-                logger.DebugFmt("Attr RealSize: {}", currAttr->nonres.RealSize);
-                logger.DebugFmt("Attr StreamSize: {}", currAttr->nonres.StreamSize);
-                logger.DebugFmt("Attr AllocatedSize: {}", currAttr->nonres.AllocatedSize);
+                logger.DebugFmt("Attr StartVCN: {:L}", currAttr->nonres.StartVCN);
+                logger.DebugFmt("Attr LastVCN: {:L}", currAttr->nonres.LastVCN);
+                logger.DebugFmt("Attr RealSize: {:L}", currAttr->nonres.RealSize);
+                logger.DebugFmt("Attr StreamSize: {:L}", currAttr->nonres.StreamSize);
+                logger.DebugFmt("Attr AllocatedSize: {:L}", currAttr->nonres.AllocatedSize);
 
                 if (currAttr->nonres.CompressionUnitSize > 0) // for compressed files
                 {
-                    logger.DebugFmt("Attr CompressionUnitSize: {}", currAttr->nonres.CompressionUnitSize);
-                    logger.DebugFmt("Attr CompressedSize: {}", currAttr->nonres.CompressedSize);
+                    logger.DebugFmt("Attr CompressionUnitSize: {:L}", 2 << currAttr->nonres.CompressionUnitSize);
+                    logger.DebugFmt("Attr CompressedSize: {:L}", currAttr->nonres.CompressedSize);
                 }
 
                 // this is rare case when file contains non-initialised portion of data
                 // in this case RealSize contains total file size while StreamSize contains size of initialised data (StreamSize<RealSize) 
                 if (currAttr->nonres.RealSize != currAttr->nonres.StreamSize)
-                    logger.DebugFmt("Rare case has been met when file contains non-initialised portion of data (RealSize != StreamSize). ReadlSize: {}, StreamSize: {}, MFT Rec ID: {}",
+                    logger.DebugFmt("Rare case has been met when file contains non-initialised portion of data (RealSize != StreamSize). ReadlSize: {:L}, StreamSize: {:L}, MFT Rec ID: {}",
                         currAttr->nonres.RealSize, currAttr->nonres.StreamSize, MFT_REF::toHexString(mftRec->IndexMFTRec));
             }
 
             if (currAttr->nonres.RealSize < currAttr->nonres.StreamSize)
-                logger.WarnFmt("'currAttr.RealSize < currAttr.StreamSize'. ReadlSize: {}, StreamSize: {}, MFT Rec ID: {}",
+                logger.WarnFmt("'currAttr.RealSize < currAttr.StreamSize'. ReadlSize: {:L}, StreamSize: {:L}, MFT Rec ID: {}",
                     currAttr->nonres.RealSize, currAttr->nonres.StreamSize, MFT_REF::toHexString(mftRec->IndexMFTRec));
 
             switch (currAttr->AttrType)
@@ -310,7 +310,7 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
                 if (node.DataRuns.Count() > 0)
                 {
                     assert(!IsBASERec); // base record cannot contain two ATTR_ALLOC attributes, while child records referred by ATTR_LIST can
-                    logger.InfoFmt("Multiple ATTR_ALLOC attributes have met. node.DataRuns.Count(): {}, Child MFT Rec ID: {}, Base MFT Rec ID: {}",  
+                    logger.InfoFmt("Multiple ATTR_ALLOC attributes have met. node.DataRuns.Count(): {:L}, Child MFT Rec ID: {}, Base MFT Rec ID: {}",  
                             node.DataRuns.Count(), MFT_REF::toHexString(mftRec->IndexMFTRec), mftRec->ParentFileRec.toHexString());
                 }
 
@@ -340,7 +340,7 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
                 assert(dataRuns.Count() == 1); //assuming that one data run is always enough for directory attr list
 
                 DATA_RUN_ITEM& rli = dataRuns[0];
-                logger.DebugFmt("Data Run Item VCN: {}, LCN: {}, Length:{}", rli.vcn, rli.lcn, rli.len);
+                logger.DebugFmt("Data Run Item VCN: {:L}, LCN: {:L}, Length:{:L}", rli.vcn, rli.lcn, rli.len);
 
                 assert(rli.len == 1); // assuming that one LCN is enough for directory attr list
                 
@@ -383,14 +383,14 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
                             // StartVCN is a cluster where attribute portion value is located
                             if (attrListItem->StartVCN != 0)
                             {
-                                logger.WarnFmt("One attribute does not fit into one MFT record. StartVCN: {}, AttrType: {}, RecRef: {}, MFT Rec ID: {}",
+                                logger.WarnFmt("One attribute does not fit into one MFT record. StartVCN: {:L}, AttrType: {}, RecRef: {}, MFT Rec ID: {}",
                                     attrListItem->StartVCN, AttrName(attrListItem->AttrType), attrListItem->RecRef.toHexString(), MFT_REF::toHexString(mftRec->IndexMFTRec));
                             }
                         }
                         else
                         {
                             if (attrListItem->StartVCN != 0)
-                                logger.WarnFmt("Looks like we have met incorrect case. StartVCN({}) <> 0 for {} attribute. MFT Rec ID: {}.",
+                                logger.WarnFmt("Looks like we have met incorrect case. StartVCN({:L}) <> 0 for {} attribute. MFT Rec ID: {}.",
                                     attrListItem->StartVCN, AttrName(attrListItem->AttrType), MFT_REF::toHexString(mftRec->IndexMFTRec));
                             assert(attrListItem->StartVCN == 0);
                         }
@@ -434,12 +434,14 @@ TErrorCode TMFTSearchReader::ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node,
             case ATTR_EA:      // can be resident or non-resident
             case ATTR_LOGGED_UTILITY_STREAM: // can be resident or non-resident
             {
-                logger.DebugFmt("We do not process this non-resident attribute. Attr: '{}', AttrName: '{}'.", AttrName(currAttr->AttrType), nameOfAttrA);
+                logger.DebugFmt("We do not process this non-resident attribute. Attr: '{}', AttrName: '{}'.", 
+                        AttrName(currAttr->AttrType), nameOfAttrA);
                 break;
             }
 
             default:
-                logger.WarnFmt("UNKNOWN NON-Resident ATTR has been met. Attr: {0}, AttrName: {1}, MFT Rec Id: {2:#x} ({2})", AttrName(currAttr->AttrType), nameOfAttrA, mftRec->IndexMFTRec);
+                logger.WarnFmt("UNKNOWN NON-Resident ATTR has been met. Attr: {0}, AttrName: {1}, MFT Rec Id: {2:#x} ({2})", 
+                         AttrName(currAttr->AttrType), nameOfAttrA, mftRec->IndexMFTRec);
 
             } //switch
         }
@@ -574,7 +576,7 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
             {
                 GET_LOGGER;
                 uint8_t* sign = allocIndex->RecHeader.Signature;
-                logger.WarnFmt("Signature 'INDX' has not been found in LCN cluster {}. Signature found: {}{}{}{}", LCN, sign[0], sign[1], sign[2], sign[3]);
+                logger.WarnFmt("Signature 'INDX' has not been found in LCN cluster {:L}. Signature found: {}{}{}{}", LCN, sign[0], sign[1], sign[2], sign[3]);
             }
         };
 
@@ -640,11 +642,11 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
         {
             // callback can be NULL
             if (callback) callback(ProgressCounter++); //call callback only for items from root directory
-            logger.InfoFmt("{:<25}  [{}]", wtos(std::wstring(item->Name(), item->FileAttr.FileNameLen)), item->FileAttr.dup.FileSize);
+            logger.InfoFmt("{:<25}  [{:L}]", wtos(std::wstring(item->Name(), item->FileAttr.FileNameLen)), item->FileAttr.dup.FileSize);
         }
 
         //if (parentItem->FLevel == 1) 
-        //    logger.InfoFmt("\t{} [{}]", wtos(std::wstring(item->Name(), item->FileAttr.FileNameLen)), toStringSepA(item->FileAttr.dup.FileSize));
+        //    logger.InfoFmt("\t{} [{:L}]", wtos(std::wstring(item->Name(), item->FileAttr.FileNameLen)), toStringSepA(item->FileAttr.dup.FileSize));
 
         item = level->Next(item);
     }
@@ -670,9 +672,10 @@ void TMFTSearchReader::ReadDirsV1()
     std::cout << "Reading volume: '" << wtos(getVolData().Name) << "'" << std::endl << std::endl;
 
     Ticks::Start("Loading time");
-    if (TErrorCode::Success != ReadDirectoryV1(0, nullptr, rootDirSize, PrintV1Progress))
+    auto res = ReadDirectoryV1(0, nullptr, rootDirSize, PrintV1Progress);
+    if (res != TErrorCode::Success)
     {
-        throw std::runtime_error("ReadDirectoryV1 finished with error.");
+        throw std::runtime_error(std::format("ReadDirectoryV1 finished with error: {}.", ErrorCodeNames[(uint8_t)res]));
     }
     Ticks::Finish("Loading time");
 
@@ -682,7 +685,7 @@ void TMFTSearchReader::ReadDirsV1()
 
     FFileList.PrintLevelsStat();
 
-    SaveToFile("ListMFTFile_SearchReader.log");
+   // SaveToFile("ListMFTFile_SearchReader.log");
 
     Ticks::PrintTime();
 }
@@ -752,8 +755,8 @@ TErrorCode TMFTSearchReaderV2::ReadDirectoryV2(MFT_REF parentMftRecID, uint32_t 
         //if (!item.NtfsInternal()) // do not add hidden metafiles into file list
         if (!FLoader.IsMetaFile(item.MFTRecID.sId.low)) 
         {
-            if (dirLevel == 0) std::wcout << item.ciName.c_str() << std::endl;
-            //if (dirLevel == 1) std::wcout << "      " << item.ciName.c_str() << std::endl;
+            if (dirLevel == 0) std::cout << wtos(item.ciName) << std::endl;
+            //if (dirLevel == 1) std::cout << "      " << item.ciName.c_str() << std::endl;
 
             FDirList.AddValue(item);
 
@@ -762,7 +765,7 @@ TErrorCode TMFTSearchReaderV2::ReadDirectoryV2(MFT_REF parentMftRecID, uint32_t 
                 if (!item.IsReparse())
                 {
                     if (TErrorCode::Success != ReadDirectoryV2(item.MFTRecID, dirLevel + 1))
-                        logger.ErrorFmt("ReadDirectoryV2 finished with error for MFT rec: {}", item.MFTRecID.sId.low);
+                        logger.ErrorFmt("ReadDirectoryV2 finished with error for MFT rec: {}", item.MFTRecID.toHexString());
                 }
             }
         }
