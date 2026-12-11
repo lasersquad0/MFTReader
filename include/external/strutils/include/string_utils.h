@@ -27,7 +27,7 @@
 
 #if defined(UNICODE) || defined(_UNICODE)
 
-#define _U(quote) L ## quote   
+#define U_(quote) L ## quote   
 typedef wchar_t char_t;
 typedef std::wstring string_t;
 typedef std::wstringstream stringstream_t;
@@ -37,7 +37,7 @@ typedef std::wostream ostream_t;
 
 #else
 
-#define _U(quote) quote  
+#define U_(quote) quote  
 typedef char char_t; 
 typedef std::string string_t;
 typedef std::stringstream stringstream_t;
@@ -47,7 +47,7 @@ typedef std::ostream ostream_t;
 
 #endif
 
-#define U(quote) _U(quote) 
+#define U(quote) U_(quote) 
 
 void Trim(string_t& str); // NOTE: str will be changed upon function return
 void TrimSPCRLF(string_t& str);  //NOTE: str will be changed upon function return
