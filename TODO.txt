@@ -12,6 +12,9 @@ Any questions or suggestions are welcome to this email:
 
 TO DO
 --------
+
+- add file icon into MFTReader.exe
+
 - add ability to read VMWare .vmdk disk files
 
 - [DONE] add ability to read ntfs volume from regular files (.dd and .img files - sector-by-sector copies are supported)
