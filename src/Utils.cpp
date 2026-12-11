@@ -14,6 +14,7 @@
 std::string GetErrorMessageTextA(ulong lastErrorCode, const std::string& errorPlace)
 {
     //std::string errMsg = std::system_category().message(lastErrorCode);
+    //return std::format("[{}] failed with error: '{}', Error code: {}", errorPlace, errMsg, lastErrorCode);
 
     return std::format("[{}] failed with error code {}", errorPlace, lastErrorCode);
 
@@ -66,7 +67,7 @@ void PrintWindowsErrorMessage(const std::string& errorPlace)
         (LPSTR)&lpMsgBuf,
         0, NULL);
 
-    //wcout << (TCHAR*)lpMsgBuf << endl;
+    //cout << (TCHAR*)lpMsgBuf << endl;
 
     auto res = std::format("[{}] failed with error {}: {}", errorPlace, err, lpMsgBuf);
 
@@ -75,7 +76,7 @@ void PrintWindowsErrorMessage(const std::string& errorPlace)
 
     GET_LOGGER;
     logger.Error(res);
-    //wcout << (TCHAR*)lpDisplayBuf << endl;
+    //cout << (TCHAR*)lpDisplayBuf << endl;
 
     //LocalFree(lpDisplayBuf);
     LocalFree(lpMsgBuf);
