@@ -4,14 +4,14 @@ This project is an attempt to create application that reads NTFS system directly
 
 There is no much information in Internet and in Microsoft documentation about NTFS filesystem structure. Microsoft does not disclose this information.
 There are however a number of articles in Internet describing NTFS filesystem structure with different level of details.
-MFTReader application is based on this information.
+MFT Reader application is based on this information.
 
 What MFT Reader app can do:
 - read single file/folder information by path. Show all NTFS attributes, their fields and some more.
 - read single file/folder information by MFT Record ID. Show all NTFS attributes, their fields and some more.
 - read entire NTFS filesystem (all files and folders, their attributes, without file data) and build statistic. That cannot built with using other methods.
 
-Statistic that is built by MFTReader app includes:
+Statistic that is built by MFT Reader app includes:
 - number of hard links for file
 - number of file names assigned to the file/folder (you will discover many interesting things here!)
 - number and names of data streams assigned to file/folder (very interesting too)
@@ -30,7 +30,7 @@ MFT Reader works only with NTFS file systems and does not work with other filesy
 
 ## How to use this tool
 ### Command line parameters
-MFTReader has 3 commands (`-r, -p, -s`), each command can have one or two parameters.
+MFT Reader has 3 commands (`-r, -p, -s`), each command can have one or two parameters.
 Only one command can be specified at a time. For example, you cannot specify both `-r` and `-s` commands in single call.
 
 ```
@@ -73,7 +73,7 @@ You may notice that some information is duplicated e.g. datetime fields present 
 This is how NTFS filesystem works. It has some data duplication for better speed.
 
 ```
-MFTReader shows useful information about your NTFS file system.
+MFT Reader shows useful information about your NTFS file system.
 
 Info about file  : c:\windows\notepad.exe
 MFT Record       : 853 523
