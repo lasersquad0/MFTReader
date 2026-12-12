@@ -12,6 +12,7 @@
 class TMFTBaseReader
 {
 private:
+	inline static std::string FIndent = std::string(2, ' '); // two spaces intent for printing MFT rec ID data
 	uint32_t FAttrCurrIndex; // used during printing info about single MFT record, index number of attribute being printed at the moment.
 protected:
 	IRecordsLoader& FLoader;
@@ -21,7 +22,8 @@ protected:
 public:
 	TMFTBaseReader(IRecordsLoader& loader) : FAttrCurrIndex(0), FLoader(loader), FOut(std::cout) {};
 
-	std::ostream& Out(){ FOut << std::string(2, ' '); return FOut; }
+	std::ostream& Indent(){ FOut << FIndent; return FOut; }
+	virtual void Clear() {}; // to clear all caches and collected data
 
 	TErrorCode FillAttrCollection(MFT_FILE_RECORD* mftRec, TAttrCollection& collection);
 	TErrorCode FillAttrCollection(MFT_FILE_RECORD* mftRec, uint32_t attrFilter, TAttrCollection& collection);
@@ -96,7 +98,7 @@ public:
 	TErrorCode CollectVolumeStat();
 	void ShowVolumeStat();
 	void SaveToFile(const std::string& fileName);
-
+	void Clear() override { FItemsList.Clear(); FStatistics.Clear(); }
 };
 
 class TMFTSearchReader: public TMFTBaseReader
@@ -104,12 +106,16 @@ class TMFTSearchReader: public TMFTBaseReader
 public:
 	TFileCache FFileList;
 
-	TMFTSearchReader(IRecordsLoader& loader) : TMFTBaseReader(loader) { }
+	TMFTSearchReader(IRecordsLoader& loader) : TMFTBaseReader(loader) 
+	{ 
+	}
+
 	TErrorCode ParseMFTRecord(uint8_t* mftRecData, DIR_NODE& node, AddFileAttrPred addToFileListPred /*uint32_t parentIdx, TFileCache::TLevel* level*/);
 
 	TErrorCode ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* parentItem, uint64_t& dirSize, ProgressCallbackPtr callback);
 	void ReadDirsV1();
 	void SaveToFile(const std::string& fileName);
+	void Clear() override { FFileList.Clear(); }
 };
 
 class TMFTSearchReaderV2 : public TMFTBaseReader
