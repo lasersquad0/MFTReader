@@ -34,10 +34,10 @@ public:
 	const VOLUME_DATA& GetVolumeData() const { return FVolumeData; }
 	//uint32_t GetMetaFilesCount() const { return FMetaFilesCount; };
 	virtual void Open(const string_t& vol) = 0;
-	virtual bool IsOpened() { return FOpened; };
+	virtual bool IsOpened() const { return FOpened; };
 	virtual void SetOpened(bool opened) { FOpened = opened; }
-	virtual uint32_t GetMetaFilesCount() { return FMetaFilesCount; }
-	virtual bool IsMetaFile(MFTRecIndex mftRecID) { assert(FMetaFilesCount > 0); return mftRecID < FMetaFilesCount; }
+	virtual uint32_t GetMetaFilesCount() const { return FMetaFilesCount; }
+	virtual bool IsMetaFile(MFTRecIndex mftRecID) const { assert(FMetaFilesCount > 0); return mftRecID < FMetaFilesCount; }
 
 	virtual TErrorCode LoadMFTRecord(MFT_REF mftRecRef, uint8_t* mftRecData);
 	virtual TErrorCode ReadClusters(uint64_t lcnStart, uint64_t lcnCnt, uint8_t* dataBuf) = 0;
@@ -94,12 +94,12 @@ public:
 
 	bool Eof(MFTRecIndex id) const { return id >= FRecordsCount; }
 
-	int64_t MFTRecIdToOffset(MFTRecIndex MFTRecID);
+	int64_t MFTRecIdToOffset(MFTRecIndex MFTRecID) const;
 
 	// MFT table may be fragmented. Fragments can be found in Data Runs in the first MFT record (file with name '$MFT', MFT rec #0)
 	// This function calculates offset of MFT record MFTRecID taking into account MFT table fragmentation. 
 	// This offset starts from first byte of NTFS partition. 
-	static int64_t MFTRecIdToOffset(MFTRecIndex MFTRecID, TDataRuns& runs, uint32_t BytesPerCluster, uint32_t BytesPerMFTRec);
+	static int64_t MFTRecIdToOffset(MFTRecIndex MFTRecID, const TDataRuns& runs, uint32_t BytesPerCluster, uint32_t BytesPerMFTRec);
 
 	// finds first NTFS partition in the file, then finds first MFT record in this partition.
 	// results are stored in FPartitionOffset, FMFTDataRuns, FMFTRecordsCount fields 
