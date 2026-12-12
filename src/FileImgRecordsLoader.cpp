@@ -5,7 +5,7 @@
 #include "Functions.h"
 #include "Utils.h"
 
-int64_t TFileImageRecordsLoader::MFTRecIdToOffset(MFTRecIndex MFTRecID)
+int64_t TFileImageRecordsLoader::MFTRecIdToOffset(MFTRecIndex MFTRecID) const
 {
     return MFTRecIdToOffset(MFTRecID, FMFTDataRuns, FVolumeData.BytesPerCluster, FVolumeData.BytesPerMFTRec);
 }
@@ -13,7 +13,7 @@ int64_t TFileImageRecordsLoader::MFTRecIdToOffset(MFTRecIndex MFTRecID)
 // MFT table may be fragmented. Fragments can be found in Data Runs in the first MFT record (file with name '$MFT', MFT rec #0)
 // This function calculates offset of MFT record MFTRecID taking into account MFT table fragmentation. 
 // This offset starts from first byte of NTFS partition. 
-int64_t TFileImageRecordsLoader::MFTRecIdToOffset(MFTRecIndex MFTRecID, TDataRuns& runs, uint32_t BytesPerCluster, uint32_t BytesPerMFTRec)
+int64_t TFileImageRecordsLoader::MFTRecIdToOffset(MFTRecIndex MFTRecID, const TDataRuns& runs, uint32_t BytesPerCluster, uint32_t BytesPerMFTRec)
 {
     if (runs.Count() == 0) return -1;
 
