@@ -77,15 +77,46 @@ struct IFILE_NAME
     //bool NtfsInternal() const { return IsMetaFile() || IsDotDir(); }
 };
 
-#if !defined(__BORLANDC__) // C++ Builder has different sizeof for ci_string and IFILE_NAME
-#if _DEBUG
+#if defined(__BORLANDC__) // C++ Builder has different sizeof for ci_string and IFILE_NAME
+#ifdef _DEBUG
+#if defined(_M_X64) || defined(__x86_64__)
 static_assert(sizeof(ci_string) == 40);
 static_assert(sizeof(IFILE_NAME) == 120);
+#else
+static_assert(sizeof(ci_string) == 28);
+static_assert(sizeof(IFILE_NAME) == 104);
+#endif
+#else
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ci_string) == 32);
+static_assert(sizeof(IFILE_NAME) == 112);
 #else
 static_assert(sizeof(ci_string) == 32);
 static_assert(sizeof(IFILE_NAME) == 112);
 #endif
 #endif
+
+#else //__BORLANDC__
+
+#ifdef _DEBUG
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ci_string) == 40);
+static_assert(sizeof(IFILE_NAME) == 120);
+#else
+static_assert(sizeof(ci_string) == 28);
+static_assert(sizeof(IFILE_NAME) == 104);
+#endif
+#else
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ci_string) == 32);
+static_assert(sizeof(IFILE_NAME) == 112);
+#else
+static_assert(sizeof(ci_string) == 24);
+static_assert(sizeof(IFILE_NAME) == 100);
+#endif
+#endif
+
+#endif //__BORLANDC__
 
 typedef THArray<IFILE_NAME> TFileList;
 typedef THArray<DATA_RUN_ITEM> TDataRuns;
@@ -101,7 +132,7 @@ struct DIR_NODE
     TBitField Bitmap;   // tells us which LCNs from data runs are valid ones
     uint64_t DirSize = 0;
 
-    uint64_t GetDataRunsLCNsCount()
+    uint64_t GetDataRunsLCNsCount() const
     {
         uint64_t result = 0;
         for (auto& rli : DataRuns)
@@ -161,13 +192,38 @@ struct ITEM_INFO
 // sort function swaps items and for such big structure as ITEM_INFO this is costly operation
 //static_assert(std::is_nothrow_move_constructible_v<ITEM_INFO>);
 
-#if !defined(__BORLANDC__) // C++ Builder has different sizeof for ITEM_INFO
-#if _DEBUG
-static_assert(sizeof(ITEM_INFO) == 344);
+#if defined(__BORLANDC__) // C++ Builder has different sizeof for ITEM_INFO
+#ifdef _DEBUG
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ITEM_INFO) == 344); // x64 DEBUG
 #else
-static_assert(sizeof(ITEM_INFO) == 336);
+static_assert(sizeof(ITEM_INFO) == 336); // x86 DEBUG
+#endif
+#else  
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ITEM_INFO) == 344); // x64 RELEASE
+#else
+static_assert(sizeof(ITEM_INFO) == 336); // x86 RELEASE
 #endif
 #endif
+
+#else  // __BORLANDC__
+
+#ifdef _DEBUG
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ITEM_INFO) == 344); // x64 DEBUG
+#else
+static_assert(sizeof(ITEM_INFO) == 248); // x86 DEBUG
+#endif
+#else  
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ITEM_INFO) == 336); // x64 RELEASE
+#else
+static_assert(sizeof(ITEM_INFO) == 248); // x86 RELEASE
+#endif
+#endif
+
+#endif //__BORLANDC__
 
 // FixupUSA1 - corrupted data
 // MFT record is not in use
@@ -255,7 +311,7 @@ public:
         FReadFrom.SetValue(attr, readFrom);
     }
 
-    TAttrHeaderList& Get(ATTR_TYPE attrType)
+    TAttrHeaderList& Get(ATTR_TYPE attrType) const
     {
         assert(attrType <= ATTR_LOGGED_UTILITY_STREAM); // this is last attribute in list of attr types
         assert(attrType != ATTR_LIST_ATTR);
@@ -267,7 +323,7 @@ public:
     // returns location of attribute attr 
     // location this is a MFT Rec ID where attribute attr is actually located
     // it may be CHILD MFT record when its BASE record contains ATT_LIST attribute
-    MFTRecIndex GetLoc(MFT_ATTR_HEADER* attr)
+    MFTRecIndex GetLoc(MFT_ATTR_HEADER* attr) const
     {
         return FReadFrom[attr];
     }
