@@ -80,19 +80,19 @@ struct IFILE_NAME
 #if defined(__BORLANDC__) // C++ Builder has different sizeof for ci_string and IFILE_NAME
 #ifdef _DEBUG
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(ci_string) == 40);
-static_assert(sizeof(IFILE_NAME) == 120);
+static_assert(sizeof(ci_string) == 24);   // x64 DEBUG
+static_assert(sizeof(IFILE_NAME) == 104);
 #else
-static_assert(sizeof(ci_string) == 28);
+static_assert(sizeof(ci_string) == 24);   // x86 DEBUG
 static_assert(sizeof(IFILE_NAME) == 104);
 #endif
 #else
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(ci_string) == 32);
-static_assert(sizeof(IFILE_NAME) == 112);
+static_assert(sizeof(ci_string) == 24);   // x64 RELEASE
+static_assert(sizeof(IFILE_NAME) == 104);
 #else
-static_assert(sizeof(ci_string) == 32);
-static_assert(sizeof(IFILE_NAME) == 112);
+static_assert(sizeof(ci_string) == 24);   // x86 RELEASE
+static_assert(sizeof(IFILE_NAME) == 104);
 #endif
 #endif
 
@@ -100,18 +100,18 @@ static_assert(sizeof(IFILE_NAME) == 112);
 
 #ifdef _DEBUG
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(ci_string) == 40);
+static_assert(sizeof(ci_string) == 40);     // x64 DEBUG
 static_assert(sizeof(IFILE_NAME) == 120);
 #else
-static_assert(sizeof(ci_string) == 28);
+static_assert(sizeof(ci_string) == 28);    // x86 DEBUG
 static_assert(sizeof(IFILE_NAME) == 104);
 #endif
 #else
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(ci_string) == 32);
+static_assert(sizeof(ci_string) == 32);   // x64 RELEASE
 static_assert(sizeof(IFILE_NAME) == 112);
 #else
-static_assert(sizeof(ci_string) == 24);
+static_assert(sizeof(ci_string) == 24);   // x86 RELEASE
 static_assert(sizeof(IFILE_NAME) == 100);
 #endif
 #endif
@@ -195,15 +195,15 @@ struct ITEM_INFO
 #if defined(__BORLANDC__) // C++ Builder has different sizeof for ITEM_INFO
 #ifdef _DEBUG
 #if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(ITEM_INFO) == 344); // x64 DEBUG
+static_assert(sizeof(ITEM_INFO) == 328); // x64 DEBUG
 #else
-static_assert(sizeof(ITEM_INFO) == 336); // x86 DEBUG
+static_assert(sizeof(ITEM_INFO) == 328); // x86 DEBUG
 #endif
-#else  
-#if defined(_M_X64) || defined(__x86_64__)
-static_assert(sizeof(ITEM_INFO) == 344); // x64 RELEASE
 #else
-static_assert(sizeof(ITEM_INFO) == 336); // x86 RELEASE
+#if defined(_M_X64) || defined(__x86_64__)
+static_assert(sizeof(ITEM_INFO) == 328); // x64 RELEASE
+#else
+static_assert(sizeof(ITEM_INFO) == 328); // x86 RELEASE
 #endif
 #endif
 
