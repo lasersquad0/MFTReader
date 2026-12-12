@@ -424,8 +424,11 @@ public:
 	// iterators
 	iterator begin() { return iterator(this, FBegin); }
 	iterator end()   { return iterator(this, FBegin + FCount); }
-	const_iterator cbegin() const { return const_iterator(this, FMemory); }
-	const_iterator cend()   const { return const_iterator(this, FMemory + FCount); }
+	const_iterator begin() const { return const_iterator(this, FBegin); }
+	const_iterator end()   const { return const_iterator(this, FBegin + FCount); }
+
+	const_iterator cbegin() const { return const_iterator(this, FBegin); }
+	const_iterator cend()   const { return const_iterator(this, FBegin + FCount); }
 
 	THArray();
 	THArray(const THArray<T>& a); // copy constructor
@@ -621,11 +624,11 @@ public:
 	// if Index >= FCount then GetValue add extra elements into array to make sure that at least Index elements present in the array
 	// they it returns element at Index position
 	// Does not make any changes in array when Index < FCount 
-	T& GetValue(const int Index) override;
+	T&		GetValue(const int Index) const override;
 
 	// works the same as GetValue below but returns pointer to the element in the arrray
 	// never returns nullptr.
-	inline  T* GetValuePointer(const int Index) override;
+	inline  T* GetValuePointer(const int Index) const override;
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -696,6 +699,9 @@ public:
 
 	iterator begin(){ return iterator(this, 0); }
 	iterator end()  { return iterator(this, Count()); }
+	const_iterator begin() const { return const_iterator(this, 0); }
+	const_iterator end() const   { return const_iterator(this, Count()); }
+
 	const_iterator cbegin(){ return const_iterator(this, 0); }
 	const_iterator cend()  { return const_iterator(this, Count()); }
 
@@ -739,18 +745,18 @@ public:
 	// Returns reference to the Value in the hash.
 	// Exception is thrown if hash does not contain Key
 	// Use IfExists or GetValuePointer to avoid exceptions when Key does not exist in hash
-	V& GetValue(const I& Key) const;
+	V&		GetValue(const I& Key) const;
 
 	// Returns nullptr when hash does not contain Key;
 	// Never throws an exception
-	V* GetValuePointer(const I& Key) const;
+	V*		GetValuePointer(const I& Key) const;
 
 	// allocates memory for Value items (pairs) in hash
 	// does not modiry count of elements in the hash 
 	void	SetCapacity(const uint Value) { FAKeys.SetCapacity(Value); FAValues.SetCapacity(Value); }
-	//void	Reverse();
 
-/*	void Minus(THash<I, V> in);	*/
+	//void	Reverse();
+ 	//void	Minus(THash<I, V> in);
 };
 
 template <class I, class V, class Cmp = Compare<I>>
@@ -801,15 +807,15 @@ public:
 	void SetValue(const I1& Key1, const I2& Key2, const V& Value);
 	
 	// Throws an exception if either Key1 or Key2 not found in the hash2
-	V& GetValue(const I1& Key1, const I2& Key2);
+	V& GetValue(const I1& Key1, const I2& Key2) const;
 
 	// Throws an exception if Key1 not found in the hash2
-	ValuesHash& GetValue(const I1& Key1) { return FHash.GetValue(Key1); }
+	ValuesHash& GetValue(const I1& Key1) const { return FHash.GetValue(Key1); }
 
 	// the same as GetValue but returns pointer to Value element in hash2
 	// Value element has different types depending on whether we use Key1 or Key1andKey2 to access values in the hash2
-	V* GetValuePointer(const I1& Key1, const I2& Key2);
-	ValuesHash* GetValuePointer(const I1& Key1) { return FHash.GetValuePointer(Key1); }
+	V* GetValuePointer(const I1& Key1, const I2& Key2) const;
+	ValuesHash* GetValuePointer(const I1& Key1) const { return FHash.GetValuePointer(Key1); }
 
 	// Delete Does nothing (and no exception is thrown) in case Key1 or Key2 does not exist in hash2.
 	void Delete(const I1& Key1, const I2& Key2);
@@ -817,13 +823,13 @@ public:
 	// Deletes all elements associated with Key1 (regardless Key2)
 	void Delete(const I1& Key1);
 
-	bool IfExists(const I1& Key1, const I2& Key2);
-	bool IfExists(const I1& Key1) { return FHash.IfExists(Key1); }
+	bool IfExists(const I1& Key1, const I2& Key2) const;
+	bool IfExists(const I1& Key1) const { return FHash.IfExists(Key1); }
 	
-	inline uint Count() { return FCount; /*hash.Count();*/ }
+	inline uint Count() const { return FCount; /*hash.Count();*/ }
 	
 	// one of the ways to iterate through THash2 hash
-	I1& GetKey(uint Index) { return FHash.GetKey(Index); }
+	I1& GetKey(uint Index) const { return FHash.GetKey(Index); }
 
 	KeysArray& GetAIndexes() { return FHash.GetKeys(); }
 	ValuesArray& GetAValues() { return FHash.GetValues(); }
@@ -1682,14 +1688,14 @@ void THArrayAuto<T>::SetValue(const int Index, const T& Value)
 }
 
 template<class T>
-T& THArrayAuto<T>::GetValue(const int Index)
+T& THArrayAuto<T>::GetValue(const int Index) const
 {
 	EnsureValue(Index);
 	return THArray<T>::GetValue(Index);
 }
 
 template<class T>
-inline T* THArrayAuto<T>::GetValuePointer(const int Index)
+inline T* THArrayAuto<T>::GetValuePointer(const int Index) const
 {
 	EnsureValue(Index);
 	return THArray<T>::GetValuePointer(Index);
@@ -1905,7 +1911,7 @@ void THash2<I1, I2, V, CmpI1, CmpI2>::SetValue(const I1& Key1, const I2& Key2, c
 }
 
 template <class I1, class I2, class V, class CmpI1, class CmpI2>
-V& THash2<I1, I2, V, CmpI1, CmpI2>::GetValue(const I1& Key1, const I2& Key2)
+V& THash2<I1, I2, V, CmpI1, CmpI2>::GetValue(const I1& Key1, const I2& Key2) const
 {
 	ValuesHash* h = FHash.GetValuePointer(Key1);
 	if (h == nullptr)
@@ -1914,7 +1920,7 @@ V& THash2<I1, I2, V, CmpI1, CmpI2>::GetValue(const I1& Key1, const I2& Key2)
 }
 
 template<class I1, class I2, class V, class CmpI1, class CmpI2>
-inline V* THash2<I1, I2, V, CmpI1, CmpI2>::GetValuePointer(const I1& Key1, const I2& Key2)
+inline V* THash2<I1, I2, V, CmpI1, CmpI2>::GetValuePointer(const I1& Key1, const I2& Key2) const
 {
 	auto p = FHash.GetValuePointer(Key1);
 	if (p == nullptr) return nullptr;
@@ -1949,7 +1955,7 @@ void THash2<I1, I2, V, CmpI1, CmpI2>::Delete(const I1& Key1)
 }
 
 template <class I1, class I2, class V, class CmpI1, class CmpI2>
-bool THash2<I1, I2, V, CmpI1, CmpI2>::IfExists(const I1& Key1, const I2& Key2)
+bool THash2<I1, I2, V, CmpI1, CmpI2>::IfExists(const I1& Key1, const I2& Key2) const
 {
 	if (!FHash.IfExists(Key1))
 		return false;
