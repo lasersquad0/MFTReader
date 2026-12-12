@@ -656,7 +656,7 @@ TErrorCode TMFTSearchReader::ReadDirectoryV1(uint32_t parentIdx, CACHE_ITEM* par
     return TErrorCode::Success;
 }
 
-static int32_t PrintV1Progress(int32_t progress)
+static int32_t __stdcall PrintV1Progress(int32_t progress) // stdcall needed for 32bit configuration, no needed for 64bit configs
 {
     UNREFERENCED_PARAMETER(progress);
 
@@ -667,6 +667,8 @@ static int32_t PrintV1Progress(int32_t progress)
 
 void TMFTSearchReader::ReadDirsV1()
 {
+    Clear(); //delete previous data if any
+
     uint64_t rootDirSize{0};
 
     std::cout << "Reading volume: '" << wtos(getVolData().Name) << "'" << std::endl << std::endl;
