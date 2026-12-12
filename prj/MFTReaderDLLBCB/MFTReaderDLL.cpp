@@ -1,18 +1,18 @@
 // MFTReaderDLL.cpp : Defines the exported functions for the DLL.
 //
 
-
 #include "MFTReaderDLL.h"
 #include "strutils/include/Ticks.h"
 #include "Readers.h"
+
 
 // This is an example of an exported variable
 //MFTREADERDLL_API int nMFTReaderDLL=0;
 
 // this cache variable needs to be global because cache needs to exist after ReadVolume call has finished
 // because cache is returned to outer function. 
-TWinAPIRecordsLoader ldr;
-TMFTSearchReader srdr(ldr);
+TWinAPIRecordsLoader gLoader;
+TMFTSearchReader gSearchReader(gLoader);
 
 // volume parameter can be any of these: C, C:, c:\, c:\folder
 // only first two symbols from volume will be used as volume name. if volume contains single symbol ("C") one symbol will be used.
@@ -22,41 +22,43 @@ MFTREADERDLL_API TError ReadVolume(const wchar_t* volume, wchar_t* exclFolders, 
 
     try
     {
-        //gFileCache.Clear(); //clear previous data if any
+        gSearchReader.Clear(); // clear previous data if any
         
         logger.InfoFmt("Reading volume data for: {}", wtos(volume));
 
-        ldr.Open(convert_string<char_t>(volume));
+        gLoader.Open(convert_string<char_t>(volume));
 
         //string_t vol = ParseVolume(convert_string<string_t::value_type>(volume)); // gets first two symbols of volume (e.g. C:) and adds prefix "\\.\" in front of it 
         //VOLUME_DATA volData;
         //ReadVolumeData(vol, volData); // throws exceptions in case of errors
 
+        //TODO finish this implementation exclIDs are not used anywhere below 
+        // IDs here are MFT rec IDs of folders. folders do not have hard links. so we can use IDs instead of paths
         THArray<MFTRecIndex> exclIDs;
         wchar_t* currFolder = exclFolders;
         while (true)
         {
             if (*currFolder == '\0') break;
-            auto mftId = srdr.MFTRecIdByPath(convert_string<ci_string::value_type>(currFolder).c_str());
-            if(mftId) 
-                exclIDs.AddValue(mftId.value()); //if (mftid)=false it means "path not found", ignore it
+            auto mftId = gSearchReader.MFTRecIdByPath(convert_string<char_t>(currFolder).c_str());
+            if(mftId) //if mftid is false it means "path not found", ignore it
+                exclIDs.AddValue(mftId.value()); 
             currFolder += wcslen(currFolder) + 1;
         }
 ;
-		Ticks::Start("ReadVolumeTime");
+        Ticks::Start("ReadVolumeTime");
 
-        logger.InfoFmt("Reading file system: {}", wtos(ldr.GetVolumeData().Name));
+        logger.InfoFmt("Reading file system: {}", wtos(gLoader.GetVolumeData().Name));
 
         uint64_t rootDirSize{0};
-        if (TErrorCode::Success != srdr.ReadDirectoryV1(0, nullptr, rootDirSize, callback))
+        if (TErrorCode::Success != gSearchReader.ReadDirectoryV1(0, nullptr, rootDirSize, callback))
             throw std::runtime_error("ReadDirectoryV1 finished with error.");
 
         // pcache - array of pointers to levels
         // pcache[i] is a pointer to list of CACHE_ITEMs in memory for i'th level
-        uint32_t** pcache = (uint32_t**)srdr.FFileList.GetFirstLevelPointer(); //(uint32_t**)malloc(fileCache.LevelsCount() * sizeof(uint8_t*));
+        uint32_t** pcache = (uint32_t**)gSearchReader.FFileList.GetFirstLevelPointer(); //(uint32_t**)malloc(fileCache.LevelsCount() * sizeof(uint8_t*));
         
         *data = (uint32_t*)pcache;
-        *count = srdr.FFileList.LevelsCount();
+        *count = gSearchReader.FFileList.LevelsCount();
 
         logger.DebugFmt("data: {:#X}", (uint64_t)(*data));
 
@@ -71,10 +73,9 @@ MFTREADERDLL_API TError ReadVolume(const wchar_t* volume, wchar_t* exclFolders, 
 
         //fileCache.SaveTo("MFTReader_items.txt");
 
-        ldr.Close();
+        gLoader.Close();
 
-        //auto stop = std::chrono::high_resolution_clock::now();
-		Ticks::Finish("ReadVolumeTime");
+        Ticks::Finish("ReadVolumeTime");
 
         logger.InfoFmt("Volume reading time : {}", MillisecToStr<std::string>(Ticks::GetTick("ReadVolumeTime")));
     }
