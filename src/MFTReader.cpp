@@ -113,7 +113,7 @@ int _tmain(int argc, TCHAR* argv[])
                 uint num = 1;
                 for (auto& pth : paths)
                 {
-                    rdr.Out() << std::format("#{} {}", num++, wtos(pth)) << std::endl;
+                    rdr.Indent() << std::format("#{} {}", num++, wtos(pth)) << std::endl;
                 }
 
                 //logger.SetLogLevel(LogEngine::Levels::llDebug);
