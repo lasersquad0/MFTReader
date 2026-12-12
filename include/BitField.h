@@ -89,7 +89,7 @@ public:
     }
 
     // true if bit=1, false if bit=0
-    bool Test(uint64_t bitIndex)
+    bool Test(uint64_t bitIndex) const
     {
         if (bitIndex >= FBitsCount) throw std::runtime_error("Index out of bounds");
 
@@ -108,7 +108,7 @@ public:
         FBits[wordIndex] |= (1ull << (bitIndex & DWORD_MASK));
     }
 
-    int64_t LastBit()
+    int64_t LastBit() const
     {
         if (FBitsCount == 0) return -1;
 

@@ -124,7 +124,7 @@ public:
 
     void SetCapacity(uint32_t capacity)  { FRecs.SetCapacity(capacity); FHash.SetCapacity(capacity); }
     void SetRecordSize(uint32_t recSize) { FRecs.SetItemSize(recSize); FHash.Clear(); }
-    uint Count() { assert(FRecs.Count() == FHash.Count()); return FRecs.Count(); }
+    uint Count() const { assert(FRecs.Count() == FHash.Count()); return FRecs.Count(); }
 
     // copies to the internal hash LCN record pointed by lcnRecData 
     // returns pointer to the LCN record from FRecs storage, it differs from lcnRecData pointer
@@ -139,9 +139,9 @@ public:
         return p;
     }
 
-    rec_type GetRecByVCN(uint64_t VCN)
+    rec_type GetRecByVCN(uint64_t VCN) const
     {
-        auto& LCNHash = FHash.GetValue(VCN);
+        const auto& LCNHash = FHash.GetValue(VCN);
 
         assert(LCNHash.Count() == 1);
 

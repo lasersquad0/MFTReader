@@ -60,17 +60,17 @@ public:
 		Clear(); // free memory for all levels and cache items
 	}
 
-	TLevel** GetFirstLevelPointer()
+	TLevel** GetFirstLevelPointer() const
 	{
 		return FCacheData.GetValuePointer(0);
 	}
 
-	CACHE_ITEM* GetItem(uint32_t level, uint32_t index)
+	CACHE_ITEM* GetItem(uint32_t level, uint32_t index) const
 	{
 		return FCacheData.GetValue(level)->GetValue(index);
 	}
 
-	CACHE_ITEM* GetItem(CacheItemRef& itemRef)
+	CACHE_ITEM* GetItem(CacheItemRef& itemRef) const
 	{
 		return FCacheData.GetValue(itemRef.ItemLevel)->GetValue(itemRef.ItemIndex);
 	}
@@ -117,15 +117,15 @@ public:
 		return CacheItemRef{ itemLevel, level->AddValue(parent, MFTRecID, fileData) };
 	}
 
-	uint32_t TotalCount()
+	uint32_t TotalCount() const
 	{
 		uint32_t res = 0;
-		for (auto lv : FCacheData) res += lv->Count();
+		for (auto& lv : FCacheData) res += lv->Count();
 		
 		return res;
 	}
 
-	uint32_t LevelsCount()
+	uint32_t LevelsCount() const
 	{
 		return FCacheData.Count();
 	}
@@ -140,7 +140,7 @@ public:
 	// Saves all cache item names into text file fileName, one item per line
 	// Item names are converted from std::wstring into std::string before saved into the file
 	// If file exists it will be overwriten
-	void SaveTo(const std::string& fileName)
+	void SaveTo(const std::string& fileName) const
 	{
 		LogEngine::TFileStream fout(fileName, LogEngine::TFileMode::fmWriteTrunc);
 
@@ -162,7 +162,7 @@ public:
 		}
 	}
 
-	void ToArray(THArray<string_t>& array)
+	void ToArray(THArray<string_t>& array) const
 	{
 		for (auto level : FCacheData)
 		{
@@ -186,7 +186,7 @@ public:
 		}
 	}
 
-	void ToArray(THArray<ci_string>& array)
+	void ToArray(THArray<ci_string>& array) const
 	{
 		for (auto level : FCacheData)
 		{
@@ -206,7 +206,7 @@ public:
 		}
 	}
 
-	void PrintLevelsStat()
+	void PrintLevelsStat() const
 	{
 		std::cout << std::endl << "Статистика BY LEVELS" << std::endl;
 
