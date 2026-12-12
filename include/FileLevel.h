@@ -44,8 +44,15 @@ public:
 	uint8_t* FHead;
 	uint32_t FLevel;
 
-	uint32_t CalcFileAttrSize(const ATTR_FILE_NAME* fn) const { return sizeof(ATTR_FILE_NAME) + fn->FileNameLen * sizeof(wchar_t); } // size in bytes of file attr and file name
-	uint32_t CalcItemSize(const ATTR_FILE_NAME* fn) const { return sizeof(CACHE_ITEM) + fn->FileNameLen * sizeof(wchar_t); } // size in bytes of CACHE_ITEM structure and filename
+	uint32_t CalcFileAttrSize(const ATTR_FILE_NAME* fn) const // size in bytes of file attr and file name
+	{ 
+		return sizeof(ATTR_FILE_NAME) + fn->FileNameLen * sizeof(wchar_t); 
+	} 
+
+	uint32_t CalcItemSize(const ATTR_FILE_NAME* fn) const // size in bytes of CACHE_ITEM structure and filename
+	{ 
+		return sizeof(CACHE_ITEM) + fn->FileNameLen * sizeof(wchar_t); 
+	} 
 
 	void Error(const uint32_t Value, const uint32_t vmax) const 
 	{ 
