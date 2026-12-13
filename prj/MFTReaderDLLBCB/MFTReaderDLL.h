@@ -6,22 +6,20 @@
 // defined with this macro as being exported.
 // this macro is defined in project settings
 
+#ifdef MFTREADERDLL_EXPORTS
+#define MFTREADERDLL_API extern "C" __declspec(dllexport)
+#else
+#define MFTREADERDLL_API __declspec(dllimport)
+#endif
 
 #include <cstdint>
 #include "Functions.h"
 
 
-//#ifdef MFTREADERDLL_EXPORTS
-#define MFTREADERDLL_API extern "C" __declspec(dllexport)
-//#else
-//#define MFTREADERDLL_API __declspec(dllimport)
-//#endif
-
-
 struct TError
 {
 	int32_t ErrCode;
-	wchar_t ErrText[256];
+	wchar_t ErrText[MAX_PATH]; // MAX_PATH should be enought for error message text
 	char Important;
 };
 
