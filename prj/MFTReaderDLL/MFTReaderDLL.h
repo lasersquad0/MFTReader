@@ -18,7 +18,7 @@
 struct TError
 {
 	int32_t ErrCode;
-	wchar_t ErrText[256];
+	wchar_t ErrText[MAX_PATH]; // MAX_PATH should be enought for error message text
 	char Important;
 };
 
